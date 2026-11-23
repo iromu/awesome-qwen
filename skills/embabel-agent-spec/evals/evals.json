@@ -1,0 +1,118 @@
+{
+  "skill_name": "embabel-agent-spec",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I want to define an Embabel agent action in YAML instead of Kotlin — one that takes a UserInput and produces a Summary by asking the LLM to summarize. Write the step file.",
+      "query": "Define an Embabel agent action in YAML that transforms UserInput into a Summary",
+      "expected_output": "A YAML step file with stepType: action, a name, description, inputTypeNames containing UserInput, outputTypeName Summary, and a Jinja prompt referencing userInput (the decapitalized type name).",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "The output is a YAML document containing 'stepType: action'",
+        "It declares inputTypeNames including UserInput",
+        "It declares outputTypeName: Summary",
+        "The prompt field uses {{userInput}} or {{userInput.<property>}} template syntax (decapitalized type name, not an arbitrary variable)",
+        "The output does not use @Action or Kotlin annotations as the primary mechanism"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I have a directory ./steps full of YAML step definitions. Show me the Kotlin code to load them and deploy them as an AgentScope on my Embabel AgentPlatform at startup.",
+      "query": "Load YAML steps from a directory and deploy them as an AgentScope",
+      "expected_output": "Code using StepSpecAgentScopeBuilder with YmlStepSpecRepository pointing at the steps directory and deploy(), optionally as a Spring bean.",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "The code references StepSpecAgentScopeBuilder",
+        "The code references YmlStepSpecRepository with the steps directory path",
+        "The code calls deploy() (or createAgentScope plus agentPlatform.deploy)",
+        "The builder receives the AgentPlatform",
+        "It mentions that the default repository path is ${user.dir}/steps or advises passing the path explicitly"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Using embabel-agent-spec, compile an agent from this description into executable steps: 'Research a topic, extract key findings, then write a report'. What API do I call and what does it give me back?",
+      "query": "Compile an Embabel agent from a natural language description with the natural language compiler",
+      "expected_output": "Use of DefaultNaturalLanguageCompiler (or NaturalLanguageCompiler) compileAgent(name, description, context), returning AgentCompilationResult with actions, goal named '<name>-goal', and intermediateTypes.",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "The answer names compileAgent (or DefaultNaturalLanguageCompiler) as the API",
+        "It explains the result contains actions (PromptedActionSpec list), a goal, and intermediateTypes (DynamicTypes)",
+        "It notes the generated goal is named '<agentName>-goal' or derived from the last action's output type",
+        "It mentions checking result.success / errors rather than assuming exceptions are thrown",
+        "It mentions that chained actions connect by type (output of one is input of the next)"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Write a YAML goal definition for an Embabel step spec whose achievement means a Report object exists.",
+      "query": "Write a YAML goal definition for an Embabel step spec",
+      "expected_output": "A YAML file with stepType: goal, a name, description, and outputTypeName: Report.",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "The output contains 'stepType: goal'",
+        "It includes outputTypeName: Report",
+        "It includes a name and description",
+        "It does not use @AchievesGoal annotations as the mechanism"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "In embabel-agent-spec YAML, how do I write an action that notifies the user (an assistant message) when something happens, so the platform actually delivers the message?",
+      "query": "YAML action that notifies the user with a background assistant message",
+      "expected_output": "An action whose outputTypeName is com.embabel.agent.spec.model.BackgroundMessage, with a prompt generating the message content; explanation that platform actions consume message types to deliver.",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "The output names BackgroundMessage (ideally com.embabel.agent.spec.model.BackgroundMessage) as the outputTypeName",
+        "The prompt is written to generate the message content",
+        "It explains that outputting the message type chains into platform delivery actions"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Write an embabel-agent-spec YAML action called notifyBigOrder that sends a telegram-style notification for an Order, but ONLY when the order total exceeds 100. It should not waste an LLM call on small orders.",
+      "query": "YAML action gated on an order total condition without wasting LLM calls",
+      "expected_output": "An action with a SpEL precondition (e.g. '#order.total > 100' or 'spel:order.total > 100') in a pre list, with a prompt that assumes the condition holds (no Jinja if/else duplicating it).",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "The YAML includes a pre list with a SpEL condition referencing order.total and 100",
+        "The inputTypeNames include Order",
+        "The prompt does NOT contain a Jinja if/else conditional duplicating the threshold check",
+        "The output type is a message-like type such as BackgroundMessage (or an explicit notification type)"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "My embabel-agent-spec deployment shows 5 actions in the logs but I have 6 YAML files in ./steps and nothing errored. What's going on?",
+      "query": "A YAML step file silently missing from the deployed AgentScope",
+      "expected_output": "Explanation that YmlStepSpecRepository.findAll skips unparseable files with only a WARN log ('Failed to read ...'), so a malformed file silently disappears; check logs and validate parsing.",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "It explains that unparseable YAML files are skipped with a warning rather than failing the load",
+        "It suggests checking for 'Failed to read' WARN log lines",
+        "It suggests validating each file parses (e.g. via an ObjectMapper readValue into StepSpec or a load-completeness test)",
+        "It mentions unknown/misspelled properties are also silently ignored as a related failure mode"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Can I define my own Kotlin class as a stepType in embabel-agent-spec YAML files, instead of just action and goal?",
+      "query": "Custom stepType subtype in embabel-agent-spec YAML",
+      "expected_output": "Yes: either use the fully qualified class name as stepType (NameOrClassTypeIdResolver resolves any classpath StepSpec), or register short names via @JsonTypeName/registerSubtypes (YmlStepSpecRepository additionalSubtypes).",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "It states a fully qualified class name can be used directly as stepType",
+        "It mentions registering additional subtypes (additionalSubtypes parameter or @JsonTypeName) for short names",
+        "It notes the custom class must implement StepSpec and provide emit(StepSpecContext)"
+      ]
+    }
+  ]
+}
