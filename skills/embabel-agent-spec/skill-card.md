@@ -56,6 +56,15 @@ Underlying evaluation signals used in this run: <br>
 
 
 
+## Evaluation Results: <br>
+| Skill | Score | Grade | Type | Correctness | Discoverability | Reliability | Efficiency |
+|-------|-------|-------|------|-------------|-----------------|-------------|------------|
+| embabel-agent-spec | 98.8 | A | guide-only | 100.0 | 95.0 | 100.0 | 100.0 |
+
+Overall: 98.8/100 (Grade: A), 9/9 Tier-1 checks passed; the single remaining advisory is the repo-wide 'description very long' convention shared by the sibling Embabel skills.
+
+Live eval runs (local model): trigger arm 8/8 positive queries triggered in 2/2 runs each (run_eval, 2 runs/query); content arm 8/8 cases passed all assertions with the skill injected (run_test + auto-grader; 15/16 runs auto-graded at 100%, the 16th hit a known grader JSON bug and was graded 4/4 by hand). The without-skill baseline arm was not isolated (it could read the skill from disk), so no with/without delta is claimed.
+
 ## Skill Version(s): <br>
 1.0.0 (source: frontmatter) <br>
 
