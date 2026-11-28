@@ -32,11 +32,11 @@ mkdir -p .qwen/rules && curl -fsSL \
   -o .qwen/rules/jinja-llm-prompts.md
 ```
 
-Or all five at once:
+Or all six at once:
 
 ```bash
 mkdir -p .qwen/rules && for r in typescript-best-practices react-best-practices \
-  python-conventions jinja-best-practices jinja-llm-prompts; do
+  python-conventions jinja-best-practices jinja-llm-prompts skill-md-format; do
   curl -fsSL "https://raw.githubusercontent.com/iromu/awesome-qwen/main/rules/$r.md" \
     -o ".qwen/rules/$r.md"
 done
@@ -50,6 +50,7 @@ ls .qwen/rules
 | Python Conventions | [`python-conventions.md`](python-conventions.md) | `**/*.py` |
 | Jinja Best Practices | [`jinja-best-practices.md`](jinja-best-practices.md) | `**/*.{jinja,jinja2,j2}` |
 | Jinja for LLM Prompts | [`jinja-llm-prompts.md`](jinja-llm-prompts.md) | prompt-convention paths only |
+| SKILL.md Format | [`skill-md-format.md`](skill-md-format.md) | `**/SKILL.md` |
 
 Prefer the commit SHA over `main` if you want the rule to stop changing under you:
 

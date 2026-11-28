@@ -26,7 +26,7 @@ No build step, no dependencies — just markdown files Qwen Code auto-discovers.
 | Category | Description | Count |
 |----------|-------------|-------|
 | [Agents](#agents) | Specialized AI personas with specific tool access and expertise | 4 |
-| [Rules](#rules) | Coding standards applied automatically by file pattern | 5 |
+| [Rules](#rules) | Coding standards applied automatically by file pattern | 6 |
 | [Skills](#skills) | Self-contained capabilities for specific tasks | 27 |
 | [Hooks](#hooks) | Automated actions triggered during Qwen Code sessions | 3 |
 | [Workflows](#workflows) | Reusable automation sequences (coming soon) | 0 |
@@ -60,6 +60,7 @@ any git repo.
 | [Python Conventions](rules/python-conventions.md) | `**/*.py` | PEP 8, type hints, modern Python patterns |
 | [Jinja Best Practices](rules/jinja-best-practices.md) | `**/*.{jinja,jinja2,j2}` | Autoescaping/XSS safety, header + block comments, whitespace control, reuse via extends/include/macro, minimal logic |
 | [Jinja for LLM Prompts](rules/jinja-llm-prompts.md) | `**/prompts/**`, `**/*prompt*.{j2,jinja,jinja2}` | Autoescape OFF, StrictUndefined, deterministic bytes for prompt caching, fencing untrusted content, snapshot tests |
+| [SKILL.md Format](rules/skill-md-format.md) | `**/SKILL.md` | SkillEvaluator-conformant frontmatter schema, 500-line / 5000-token budgets, required and recommended headings, directory and `references/` layout, semver labels, script lint |
 
 ## Skills
 
