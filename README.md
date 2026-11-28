@@ -58,6 +58,8 @@ any git repo.
 | [TypeScript Best Practices](rules/typescript-best-practices.md) | `**/*.ts` | Strict mode, no-explicit-any avoidance, proper type inference |
 | [React Best Practices](rules/react-best-practices.md) | `**/*.{jsx,tsx}` | Functional components, hooks usage, performance optimization |
 | [Python Conventions](rules/python-conventions.md) | `**/*.py` | PEP 8, type hints, modern Python patterns |
+| [Java Best Practices](rules/java-best-practices.md) | `**/*.java` | Spring idiom, withers over builders, immutability, modern Java (`var`, records, switch expressions, text blocks), placeholder logging, `@Nested` + Mockito tests |
+| [Kotlin Best Practices](rules/kotlin-best-practices.md) | `**/*.{kt,kts}` | Kotlin coding conventions, Java-callable APIs (`@JvmOverloads`, `@JvmStatic`, no extension-only API), withers over builders, placeholder logging, `@Nested` + mockk tests |
 | [Jinja Best Practices](rules/jinja-best-practices.md) | `**/*.{jinja,jinja2,j2}` | Autoescaping/XSS safety, header + block comments, whitespace control, reuse via extends/include/macro, minimal logic |
 | [Jinja for LLM Prompts](rules/jinja-llm-prompts.md) | `**/prompts/**`, `**/*prompt*.{j2,jinja,jinja2}` | Autoescape OFF, StrictUndefined, deterministic bytes for prompt caching, fencing untrusted content, snapshot tests |
 | [SKILL.md Format](rules/skill-md-format.md) | `**/SKILL.md` | SkillEvaluator-conformant frontmatter schema, 500-line / 5000-token budgets, required and recommended headings, directory and `references/` layout, semver labels, script lint |

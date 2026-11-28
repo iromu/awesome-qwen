@@ -32,11 +32,12 @@ mkdir -p .qwen/rules && curl -fsSL \
   -o .qwen/rules/jinja-llm-prompts.md
 ```
 
-Or all six at once:
+Or all eight at once:
 
 ```bash
 mkdir -p .qwen/rules && for r in typescript-best-practices react-best-practices \
-  python-conventions jinja-best-practices jinja-llm-prompts skill-md-format; do
+  python-conventions java-best-practices kotlin-best-practices \
+  jinja-best-practices jinja-llm-prompts skill-md-format; do
   curl -fsSL "https://raw.githubusercontent.com/iromu/awesome-qwen/main/rules/$r.md" \
     -o ".qwen/rules/$r.md"
 done
@@ -48,6 +49,8 @@ ls .qwen/rules
 | TypeScript Best Practices | [`typescript-best-practices.md`](typescript-best-practices.md) | `**/*.ts` |
 | React Best Practices | [`react-best-practices.md`](react-best-practices.md) | `**/*.{jsx,tsx}` |
 | Python Conventions | [`python-conventions.md`](python-conventions.md) | `**/*.py` |
+| Java Best Practices | [`java-best-practices.md`](java-best-practices.md) | `**/*.java` |
+| Kotlin Best Practices | [`kotlin-best-practices.md`](kotlin-best-practices.md) | `**/*.{kt,kts}` |
 | Jinja Best Practices | [`jinja-best-practices.md`](jinja-best-practices.md) | `**/*.{jinja,jinja2,j2}` |
 | Jinja for LLM Prompts | [`jinja-llm-prompts.md`](jinja-llm-prompts.md) | prompt-convention paths only |
 | SKILL.md Format | [`skill-md-format.md`](skill-md-format.md) | `**/SKILL.md` |
