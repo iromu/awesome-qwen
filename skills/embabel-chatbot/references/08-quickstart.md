@@ -171,11 +171,11 @@ Two storage modes, selected through `ConversationStoreType` (`page.adoc:594-606`
 | `IN_MEMORY` | stored in memory only — fast, for tests and ephemeral sessions |
 | `STORED` | persisted to a backing store (e.g. Neo4j); requires the `embabel-chat-store` dependency |
 
-Add the dependency (`groupId` is `com.embabel.chat`, `page.adoc:673-679`):
+Add the dependency (`groupId` is `com.embabel.agent`, `page.adoc:737-747` at tag v1.5.5):
 
 ```xml
 <dependency>
-    <groupId>com.embabel.chat</groupId>
+    <groupId>com.embabel.agent</groupId>
     <artifactId>embabel-chat-store</artifactId>
 </dependency>
 ```

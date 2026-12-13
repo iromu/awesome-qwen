@@ -25,11 +25,11 @@ Source: [embabel/embabel-agent → reference/chatbots/page.adoc](https://github.
 
 The chatbot ships inside the `embabel-agent` modules — there is no standalone chatbot artifact to add.
 Add the persistent-conversation store only when you need `ConversationStoreType.STORED`
-(`groupId` is `com.embabel.chat`):
+(`groupId` is `com.embabel.agent`):
 
 ```xml
 <dependency>
-    <groupId>com.embabel.chat</groupId>
+    <groupId>com.embabel.agent</groupId>
     <artifactId>embabel-chat-store</artifactId>
 </dependency>
 ```

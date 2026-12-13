@@ -24,7 +24,7 @@
       "query": "My Embabel chatbot loses all conversation history on restart. What dependency and configuration make conversations persist?",
       "prompt": "My Embabel chatbot loses all conversation history on restart. What dependency and configuration make conversations persist?",
       "should_trigger": true,
-      "expected_output": "Names the com.embabel.chat:embabel-chat-store dependency, ConversationStoreType.STORED versus IN_MEMORY, wiring via ConversationFactoryProvider (StoredConversationFactory for the stored path, InMemoryConversationFactory otherwise) and the MessageEvent PERSISTED / PERSISTENCE_FAILED lifecycle, while stating there is no ChatHistoryStore, ChatHistory or ChatStore type.",
+      "expected_output": "Names the com.embabel.agent:embabel-chat-store dependency, ConversationStoreType.STORED versus IN_MEMORY, wiring via ConversationFactoryProvider (StoredConversationFactory for the stored path, InMemoryConversationFactory otherwise) and the MessageEvent PERSISTED / PERSISTENCE_FAILED lifecycle, while stating there is no ChatHistoryStore, ChatHistory or ChatStore type.",
       "files": [],
       "assertions": ["never invents ChatHistoryStore or ChatStore", "cites ConversationStoreType and ConversationFactoryProvider"]
     },

@@ -24,10 +24,13 @@ and `MessageEvent` live in `embabel-agent-api` and need **no** `embabel-chat-sto
 
 ```xml
 <dependency>
-    <groupId>com.embabel.chat</groupId>
+    <groupId>com.embabel.agent</groupId>
     <artifactId>embabel-chat-store</artifactId>
 </dependency>
 ```
+
+> Coordinate corrected 2026-12-13: current upstream (v1.5.5 docs, `page.adoc:737-747`) publishes this
+> artifact under `com.embabel.agent`; the v1.5.1 docs this skill was distilled from said `com.embabel.chat`.
 
 This artifact provides (documented there; the class names are referenced from
 `AgentProcessChatbot.kt` KDoc and the chatbots chapter, and ship in this separate module — they are

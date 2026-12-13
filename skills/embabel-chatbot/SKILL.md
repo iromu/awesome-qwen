@@ -74,7 +74,7 @@ best fit). Retrieval is **agentic and tool-based** — the LLM decides when and 
 
 ```xml
 <dependency>
-    <groupId>com.embabel.chat</groupId>
+    <groupId>com.embabel.agent</groupId>
     <artifactId>embabel-chat-store</artifactId>
 </dependency>
 ```
