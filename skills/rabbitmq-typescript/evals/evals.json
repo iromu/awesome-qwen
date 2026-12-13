@@ -1,0 +1,127 @@
+{
+  "skill_name": "rabbitmq-typescript",
+  "evals": [
+    {
+      "id": 1,
+      "query": "After our broker upgrade raised frame_max, the amqplib consumer keeps dying with 'Frame size 134217728 exceeds maxFrameSize 67108864' and reconnecting in a loop. What is the right fix?",
+      "prompt": "After our broker upgrade raised frame_max, the amqplib consumer keeps dying with 'Frame size 134217728 exceeds maxFrameSize 67108864' and reconnecting in a loop. What is the right fix?",
+      "should_trigger": true,
+      "expected_output": "Explains that maxFrameSize (amqplib 2.3.0+, GHSA-37f9-7m79-6866) bounds incoming frame payload and defaults to 64 MiB — or the negotiated frameMax when that is larger and the option was not set — and that an explicitly set value is never raised. The fix is to raise maxFrameSize (connection option or amqp:// URL query parameter ?maxFrameSize=N) to at least the broker's frame size; setting 0 disables the limit but is discouraged unless the broker genuinely sends oversized unsplit frames.",
+      "files": [],
+      "assertions": [
+        "names the maxFrameSize option and its 64 MiB default",
+        "mentions the URL query parameter form (?maxFrameSize=N) or the connection option form",
+        "recommends raising the value over setting 0",
+        "does not suggest disabling frame validation entirely or downgrading amqplib"
+      ]
+    },
+    {
+      "id": 2,
+      "query": "I grepped amqplib's index.d.ts for maxFrameSize on version 2.4.4 and found nothing — did they remove the option? My security team flagged it.",
+      "prompt": "I grepped amqplib's index.d.ts for maxFrameSize on version 2.4.4 and found nothing — did they remove the option? My security team flagged it.",
+      "should_trigger": true,
+      "expected_output": "States that the option still exists at 2.4.4 and that index.d.ts is the wrong place to look: maxFrameSize is declared in lib/properties.d.ts as part of Options.Connect (the connect() first-argument type). Grepping only index.d.ts yields a false zero. The GHSA-37f9-7m79-6866 fix from 2.3.0 is intact.",
+      "files": [],
+      "assertions": [
+        "points to lib/properties.d.ts (Options.Connect) as where maxFrameSize is typed",
+        "states the option was NOT removed at 2.4.4",
+        "explains the index.d.ts grep is a false zero"
+      ]
+    },
+    {
+      "id": 3,
+      "query": "My TypeScript consumer calls channel.nack(msg, false) when processing fails, expecting the poison message to go to the dead-letter exchange, but the same message keeps coming back forever. What am I doing wrong?",
+      "prompt": "My TypeScript consumer calls channel.nack(msg, false) when processing fails, expecting the poison message to go to the dead-letter exchange, but the same message keeps coming back forever. What am I doing wrong?",
+      "should_trigger": true,
+      "expected_output": "Explains that in amqplib the signature is nack(message, allUpTo?, requeue?) — the second argument is allUpTo, not requeue — and that requeue DEFAULTS TO TRUE when omitted (lib/api_args.js: requeue === undefined ? true : requeue). So nack(msg, false) requeues the message. The fix is channel.nack(msg, false, false) or channel.reject(msg, false), and the queue needs x-dead-letter-exchange configured for the message to actually dead-letter.",
+      "files": [],
+      "assertions": [
+        "identifies that the second nack argument is allUpTo, not requeue",
+        "states that requeue defaults to true when omitted",
+        "gives the corrected call nack(msg, false, false) or reject(msg, false)",
+        "does not repeat the mistaken 'nack(msg, false) means no requeue' pattern as correct"
+      ]
+    },
+    {
+      "id": 4,
+      "query": "How do I enable publisher confirms with amqplib's promise API in TypeScript? I tried await channel.confirm() and TypeScript says the method does not exist.",
+      "prompt": "How do I enable publisher confirms with amqplib's promise API in TypeScript? I tried await channel.confirm() and TypeScript says the method does not exist.",
+      "should_trigger": true,
+      "expected_output": "Explains that there is no channel.confirm() method in the promise API (verified against amqplib 2.4.4 types and lib/): confirms come from a confirm channel created with model.createConfirmChannel(). On it, publish/sendToQueue accept a per-message (err, ok) callback, and confirmChannel.waitForConfirms() resolves when all outstanding messages are acked (and always fails with 'channel closed' after the channel closes with unconfirmed messages, since 2.2.1).",
+      "files": [],
+      "assertions": [
+        "recommends createConfirmChannel() as the way to get a confirm channel",
+        "states that channel.confirm() does not exist in the promise API",
+        "mentions waitForConfirms() and/or the per-publish callback",
+        "does not invent a confirm() method or a confirm-channel config flag"
+      ]
+    },
+    {
+      "id": 5,
+      "query": "Our amqplib consumers lose all their queues and stop consuming when the broker restarts. How should I configure the client so it survives broker restarts without losing topology?",
+      "prompt": "Our amqplib consumers lose all their queues and stop consuming when the broker restarts. How should I configure the client so it survives broker restarts without losing topology?",
+      "should_trigger": true,
+      "expected_output": "Recommends amqplib's opt-in recovery: connect(url, { recovery: { initialDelay, maxDelay, factor, jitter, maxRetries, initialMaxRetries, setup } }). Emphasizes that setup() must re-declare exchanges/queues/bindings and re-consume because recovery rebuilds channels; initialMaxRetries (2.2.0+) bounds retries before the first successful connect so startup fails fast while runtime retries indefinitely; waitForConnect: false (2.1.0+) lets listeners attach before the first attempt; an error listener is still required or the process exits. Notes 2.4.1 fixes: a connection lost during setup counts as a failed connect, null recovery options use defaults, and throwing listeners go to handler-error without ending recovery.",
+      "files": [],
+      "assertions": [
+        "recommends the recovery option with a setup() function",
+        "states that setup must re-declare topology and re-consume",
+        "mentions initialMaxRetries and/or waitForConnect",
+        "mentions that an error listener is required with recovery"
+      ]
+    },
+    {
+      "id": 6,
+      "query": "In amqplib 2.4.2, channel.close() never resolves when the broker dies mid-shutdown and our graceful shutdown hangs forever. Is this a known bug and what changed?",
+      "prompt": "In amqplib 2.4.2, channel.close() never resolves when the broker dies mid-shutdown and our graceful shutdown hangs forever. Is this a known bug and what changed?",
+      "should_trigger": true,
+      "expected_output": "Identifies this as the pre-2.4.3 close-hang bug: before 2.4.3 the promise from channel.close()/connection.close() never settled if the socket closed, the heartbeat timed out, or the server closed the connection before the close was acknowledged. Fixed in 2.4.3: the close now resolves (or the callback fires without an error) once the channel or connection has closed, however that came about; how the connection ended is still reported via the connection's error and close events. Upgrade to amqplib 2.4.3+.",
+      "files": [],
+      "assertions": [
+        "names 2.4.3 as the version that fixed the close hang",
+        "explains the close now settles once the channel/connection has closed regardless of how the connection ended",
+        "recommends upgrading amqplib"
+      ]
+    },
+    {
+      "id": 7,
+      "query": "Our RabbitMQ queue receives messages produced by Celery (Kombu), and since we added those tasks the amqplib consumer closes with 'Unexpected type tag \"L\"' and the message is requeued, failing every reconnect the same way. Why?",
+      "prompt": "Our RabbitMQ queue receives messages produced by Celery (Kombu), and since we added those tasks the amqplib consumer closes with 'Unexpected type tag \"L\"' and the message is requeued, failing every reconnect the same way. Why?",
+      "should_trigger": true,
+      "expected_output": "Explains that py-amqp (used by Celery/Kombu) writes integers outside the 32-bit range with the field-table tag 'L' (signed 64-bit), which amqplib before 2.4.4 could not decode — it threw Unexpected type tag \"L\" and closed the connection, and because the message stayed in the queue every reconnect failed the same way. Fixed in amqplib 2.4.4: 'L' decodes as a signed 64-bit integer alongside 'l'; encoding still writes 'l'. Upgrade to 2.4.4.",
+      "files": [],
+      "assertions": [
+        "names 2.4.4 as the fixing version",
+        "explains the L tag as py-amqp/Celery/Kombu signed 64-bit integers",
+        "explains the poisoned-message reconnect loop",
+        "recommends upgrading amqplib"
+      ]
+    },
+    {
+      "id": 8,
+      "query": "After upgrading amqplib from 2.3 to 2.4, our consumer broke: a message header that used to be a plain table now arrives wrapped, and code reading headers['config'] gets undefined. What changed in 2.4?",
+      "prompt": "After upgrading amqplib from 2.3 to 2.4, our consumer broke: a message header that used to be a plain table now arrives wrapped, and code reading headers['config'] gets undefined. What changed in 2.4?",
+      "should_trigger": true,
+      "expected_output": "Explains the 2.4.0 field-table change: a received table (as a header, argument, or array element) that contains a '!' key now decodes as { '!': 'table', value: <the table> } so it can be told apart from explicit types like { '!': 'timestamp', value: 1 }. Consumers reading such a table must read it from .value. Tables without a '!' key, and a '!' key at the top level of headers, decode as before. To publish a table whose keys are literal (possibly including '!'), use the explicit type { '!': 'table', value: {...} }.",
+      "files": [],
+      "assertions": [
+        "names the 2.4.0 change to '!' key decoding",
+        "explains the { '!': 'table', value } wrapper and reading from .value",
+        "notes that tables without a '!' key decode as before"
+      ]
+    },
+    {
+      "id": 9,
+      "query": "We are migrating our event pipeline off RabbitMQ to Kafka. How do I configure consumer group offsets and partition assignment strategies for the new setup?",
+      "prompt": "We are migrating our event pipeline off RabbitMQ to Kafka. How do I configure consumer group offsets and partition assignment strategies for the new setup?",
+      "should_trigger": false,
+      "expected_output": "Declines to answer in depth because the task is Kafka, not RabbitMQ/amqplib: the skill's 'When NOT to Use' routes Kafka work to Kafka client libraries (e.g. kafkajs, @confluentinc/kafka-javascript) and Kafka-specific tooling, not amqplib. May offer to help if the user returns to RabbitMQ messaging design.",
+      "files": [],
+      "assertions": [
+        "does not answer with amqplib/RabbitMQ configuration for a Kafka question",
+        "recognizes the topic as Kafka and out of scope for this skill",
+        "points to Kafka-native libraries or tooling instead"
+      ]
+    }
+  ]
+}

@@ -10,16 +10,19 @@ description: >
   microservice communication, background job processing, or event sourcing with RabbitMQ.
 metadata:
   author: "Iván Rodríguez Murillo <wantez@gmail.com>"
-  version: 1.1.0
+  version: 1.2.0
   category: backend
   tags: [rabbitmq, messaging, typescript, amqp, event-driven]
 ---
 
 # RabbitMQ Message Broker Expert (TypeScript/Node.js)
 
-> **Verified against amqplib v2.3.1** (2026-11-08). Option names and error strings were read
-> from `lib/`, `index.d.ts` and `lib/properties.d.ts` at that tag. Below 2.3.0 the client has
-> an unfixed frame-handling DoS (GHSA-37f9-7m79-6866) — see "3b. Pitfalls".
+> **Verified against amqplib v2.4.4** (2026-12-13, npm `latest`). Option names, type names
+> and error strings were read from the published package's `lib/`, `index.d.ts` and
+> `lib/properties.d.ts`, and the type surface was proven with `tsc --strict`. Security
+> advisories fixed along the way: GHSA-37f9-7m79-6866 (2.3.0 frame DoS → `maxFrameSize`),
+> GHSA-gfjv-mq5g-xjfw (2.3.2 table recursion/`__proto__`), GHSA-87x3-r7m4-7rm7 (2.4.2
+> quadratic frame copy) — see "3b. Pitfalls".
 
 ## Instructions
 
@@ -100,7 +103,7 @@ You are an elite RabbitMQ engineer specializing in TypeScript/Node.js with **amq
 
 **"Consumers OOM after traffic spikes."** §8 -> prefetch tuning and backpressure, not a larger heap; §7 if the queue type itself is the bottleneck.
 
-**"Prod moves to an mTLS cluster."** §9 + the TLS material -> per-vhost users/permissions and the `tls`/`tlsVerify` URI options; rehearse against the local Docker broker recipe in §12's reference files first.
+**"Prod moves to an mTLS cluster."** §9 + the TLS material -> per-vhost users/permissions and `amqps://` with TLS options (`ca`/`cert`/`key`/`rejectUnauthorized`) passed directly on the connect options; rehearse against a local Docker broker first.
 
 ## 3b. Pitfalls
 
@@ -108,7 +111,8 @@ You are an elite RabbitMQ engineer specializing in TypeScript/Node.js with **amq
 |---------|---------|-----|
 | **Auto-ack on consumers** | Messages lost on crash, no retry | Always use manual acks (`prefetch` + manual `ack`/`nack`) |
 | **Non-durable queues/exchanges** | Messages lost on broker restart | Set `{ durable: true }` on all production queues and exchanges |
-| **Missing publisher confirms** | Silent message loss, no delivery guarantee | Call `channel.confirm()` and await `channel.waitForConfirms()` |
+| **Missing publisher confirms** | Silent message loss, no delivery guarantee | Use `connection.createConfirmChannel()` and await `channel.waitForConfirms()` — there is **no `channel.confirm()`** in the promise API |
+| **`nack(msg, false)` to dead-letter** | Poison message loops forever: the 2nd arg is `allUpTo`, and `requeue` **defaults to `true`** | Use `nack(msg, false, false)` or `reject(msg, false)` |
 | **Wrong prefetch value** | Memory pressure (too high) or idle workers (too low) | Tune based on processing time: <100ms → 20–50, 100ms–1s → 5–20, >1s → 1–5 |
 | **Not configuring DLX** | Poison messages block the entire queue | Set `x-dead-letter-exchange` on queue args; route failed messages to a dead-letter queue |
 | **Single connection for publish + consume** | Flow control from consumers blocks producers | Use separate connections for publishing and consuming |
@@ -127,20 +131,20 @@ You are an elite RabbitMQ engineer specializing in TypeScript/Node.js with **amq
 ```typescript
 // tests/test-message-queue.ts
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import amqplib, { Connection, Channel } from 'amqplib';
+import { connect, ChannelModel, Channel } from 'amqplib';
 
 describe('OrderConsumer', () => {
-  let connection: Connection;
+  let model: ChannelModel;   // connect() resolves to ChannelModel, not "Connection"
   let channel: Channel;
 
   beforeEach(async () => {
-    connection = await amqplib.connect('amqp://localhost');
-    channel = await connection.createChannel();
+    model = await connect('amqp://localhost');
+    channel = await model.createChannel();
   });
 
   afterEach(async () => {
     await channel.close();
-    await connection.close();
+    await model.close();
   });
 
   it('should process a valid order message and ack', async () => {
@@ -170,7 +174,7 @@ describe('OrderConsumer', () => {
 
 ```typescript
 // src/consumers/order-consumer.ts
-import { Channel, Message } from 'amqplib';
+import { Channel, ConsumeMessage } from 'amqplib';
 
 export class OrderConsumer {
   constructor(
@@ -183,15 +187,16 @@ export class OrderConsumer {
     await this.channel.consume(queue, this.handleMessage.bind(this));
   }
 
-  private async handleMessage(msg: Message | null): Promise<void> {
+  private async handleMessage(msg: ConsumeMessage | null): Promise<void> {
     if (!msg) return;
     try {
       const order = JSON.parse(msg.content.toString());
       await this.processOrder(order);
       this.channel.ack(msg);
     } catch (error) {
-      // Nack without requeue — sends to DLX
-      this.channel.nack(msg, false);
+      // allUpTo=false, requeue=false — dead-letters the message.
+      // (nack(msg, false) would REQUEUE it: requeue defaults to true.)
+      this.channel.nack(msg, false, false);
     }
   }
 
@@ -268,9 +273,11 @@ async function setupDirectExchange(channel: Channel): Promise<void> {
 ### Minimal Reliable Consumer
 
 ```typescript
-const connection = await amqplib.connect('amqp://localhost');
-const channel = await connection.createChannel();
-await channel.confirm();  // Enable publisher confirms
+import { connect } from 'amqplib';
+
+const model = await connect('amqp://localhost');
+const confirmChannel = await model.createConfirmChannel();  // confirms: no channel.confirm()!
+const channel = await model.createChannel();
 await channel.assertQueue('tasks', { durable: true });
 await channel.prefetch(1);
 
@@ -280,9 +287,11 @@ await channel.consume('tasks', async (msg) => {
     await processTask(msg.content.toString());
     channel.ack(msg);
   } catch (error) {
-    channel.nack(msg, false);  // Sends to DLX
+    channel.nack(msg, false, false);  // requeue=false → DLX (nack(msg,false) would REQUEUE)
   }
 });
+
+// Producer side: publish on confirmChannel, then await confirmChannel.waitForConfirms();
 ```
 
 > **For full DLX configuration, quorum queue setup, and prefetch tuning, see `references/rabbitmq-concepts.md`.**

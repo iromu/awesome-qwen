@@ -3,7 +3,7 @@
 **Status:** ✅ PASSED
 **Profile:** external
 **Policy digest:** `sha256:1caeb0bf9c2e044705f32fcdbd773fea4d835d895b4e0ab20d1aaa5e28acd660`
-**Generated:** November 15, 2026 at 12:32 AM UTC
+**Generated:** December 13, 2026 at 07:26 PM UTC
 
 ## Summary
 
@@ -30,18 +30,18 @@
 - [OK] **frontmatter_valid**: Valid frontmatter for skill 'rabbitmq-typescript'
 - [OK] **folder_hierarchy**: Valid general skill structure: skills/rabbitmq-typescript/
 - [OK] **naming_convention**: Folder name 'rabbitmq-typescript' follows kebab-case convention
-- [OK] **line_count**: SKILL.md within line limit (416/500)
+- [OK] **line_count**: SKILL.md within line limit (425/500)
 - [OK] **body_heading**: Body contains a top-level heading
 - [OK] **body_recommended_section**: Found recommended section: '## Instructions' (or '## Usage')
 - [OK] **body_recommended_section**: Found recommended section: '## Examples'
-- [OK] **optional_files**: Found optional supporting files: references
+- [OK] **optional_files**: Found optional supporting files: evals, references
 - [OK] **name_consistency**: Directory name matches frontmatter: 'rabbitmq-typescript'
 - [OK] **author_format**: Valid author format: Iván Rodríguez Murillo <wantez@gmail.com>
 
 ### ✅ Semantic Version Validation
 *Validate optional metadata.version labels and require strict bumps*
 
-- [OK] **version_semver**: Valid semantic version: 1.1.0
+- [OK] **version_semver**: Valid semantic version: 1.2.0
 
 ### ✅ License Compliance
 *Validate license compliance for Skills, Rules, and Workflows*

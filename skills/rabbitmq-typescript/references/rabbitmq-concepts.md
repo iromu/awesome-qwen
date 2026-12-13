@@ -169,8 +169,10 @@ Publisher confirms ensure messages are delivered to the broker. When enabled, th
 ### Enabling Confirms
 
 ```typescript
-// amqplib
-await channel.confirm();
+// amqplib (promise API): confirms come from a CONFIRM channel — there is no channel.confirm()
+const confirmChannel = await model.createConfirmChannel();
+// ... publish on confirmChannel, then:
+await confirmChannel.waitForConfirms();  // resolves when all outstanding messages are acked
 ```
 
 ### Handling Confirmations
@@ -223,7 +225,10 @@ await channel.consume(queue, (msg) => {
       processMessage(msg);
       channel.ack(msg);  // Acknowledge on success
     } catch (err) {
-      channel.nack(msg, false);  // Nack without requeue (sends to DLX)
+      // allUpTo=false, requeue=false → dead-lettered.
+      // NOTE: nack(msg, false) is NOT "nack without requeue" — the 2nd arg is allUpTo
+      // and requeue DEFAULTS TO TRUE, which would loop the message forever.
+      channel.nack(msg, false, false);  // or: channel.reject(msg, false)
     }
   }
 });
@@ -268,16 +273,16 @@ ssl_options.honor_cipher_order = true
 
 ```typescript
 import * as fs from 'fs';
+import { connect } from 'amqplib';
 
-const connection = await amqplib.connect('amqps://localhost', {
-  socketOptions: {
-    tls: {
-      ca: fs.readFileSync('/path/to/ca_certificate.pem'),
-      cert: fs.readFileSync('/path/to/client_certificate.pem'),
-      key: fs.readFileSync('/path/to/client_key.pem'),
-      rejectUnauthorized: true
-    }
-  }
+// amqps:// passes the options object straight to Node's tls.connect —
+// TLS settings go directly on it (SocketOptions extends tls.ConnectionOptions);
+// there is no nested `tls` callback option.
+const model = await connect('amqps://localhost', {
+  ca: [fs.readFileSync('/path/to/ca_certificate.pem')],
+  cert: fs.readFileSync('/path/to/client_certificate.pem'),
+  key: fs.readFileSync('/path/to/client_key.pem'),
+  rejectUnauthorized: true
 });
 ```
 
