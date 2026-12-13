@@ -1,8 +1,8 @@
 ---
 name: embabel-agent
-version: 1.5.4
+version: 1.5.5
 description: >-
-  Build agentic AI on the JVM with Embabel v1.5.4 — Spring-based framework combining LLMs with non-LLM planning
+  Build agentic AI on the JVM with Embabel v1.5.5 — Spring-based framework combining LLMs with non-LLM planning
   (GOAP, Utility AI, Hybrid, Supervisor). Use when creating agents with @Agent, @Action, @AchievesGoal, @Condition,
   @LlmTool, @Tool; publishing MCP servers with @Export(remote=true) over Streamable HTTP; agent process persistence
   (AgentProcessSnapshotStore, JDBC, cache, HITL); state with @State; decision/classification services (DecisionService,
@@ -13,17 +13,17 @@ description: >-
   Do NOT use for Chatbot/ChatSession/conversation-store patterns (see the embabel-chatbot skill).
 metadata:
   author: "Iván Rodríguez Murillo <wantez@gmail.com>"
-  version: 1.5.4
+  version: 1.5.5
   tags: [embabel, agents, jvm, spring, kotlin]
 ---
 
-# Embabel Agent Framework (v1.5.4)
+# Embabel Agent Framework (v1.5.5)
 
 Build agentic AI on the JVM with **Embabel** — a Spring-based framework for authoring agentic flows that mix LLM-prompted interactions with code and domain models. Created by Rod Johnson (creator of Spring), it uses non-LLM AI planning (GOAP, Utility AI, Hybrid, Supervisor) to find intelligent paths toward goals.
 
 ## Purpose
 
-The authoritative, version-pinned guide for correct Embabel code: author agents, tools, and domain models; wire providers and roles; publish MCP servers; build decision/classification services, chatbots, and RAG pipelines; and test and deploy — always grounded in the real v1.5.4 API.
+The authoritative, version-pinned guide for correct Embabel code: author agents, tools, and domain models; wire providers and roles; publish MCP servers; build decision/classification services, chatbots, and RAG pipelines; and test and deploy — always grounded in the real v1.5.5 API.
 
 ## Prerequisites
 
@@ -34,7 +34,7 @@ The authoritative, version-pinned guide for correct Embabel code: author agents,
 ## Instructions
 
 1. Confirm the task belongs on Embabel — check "When NOT to Use Embabel" first (plain Spring AI apps, non-planner chatbots, observability → other skills).
-2. This guide targets v1.5.4; "New in v1.5.4" in `references/providers.md` lists recent changes, "Migration" covers CrewAI/Pydantic AI/LangGraph.
+2. This guide targets v1.5.5; "New in v1.5.5" in `references/providers.md` lists recent changes, "Migration" covers CrewAI/Pydantic AI/LangGraph.
 3. New agent: "Getting Started" → "Agent Authoring" → "Tools"; "Domain Objects" for state, "Planning Algorithms"/"Execution Modes"/"States with @State" for multi-step flows, "DSL Builders (Kotlin/Java)" when annotations don't fit.
 4. For a specific API (decisions, chatbots, RAG, MCP, testing, async, errors), use the named section; deeper material is in "Deep Dives" and `references/`.
 5. Cross-check "Common Pitfalls" and "Troubleshooting" before finalizing; never assert an API from memory — if a symbol isn't named here or in `references/`, treat it as unverified.
@@ -63,7 +63,7 @@ Add the platform starter (`embabel-agent-starter`, plus `-shell` for a CLI or
 `-mcpserver` for an MCP server) and the starter for each model provider you call.
 Release binaries are on **Maven Central**; no snapshot repository is needed.
 
-The full starter/provider matrix (artifact + required key per provider, and the v1.5.2→v1.5.4 change list) lives in `references/providers.md` — read it before adding a dependency or asserting something is new in v1.5.4.
+The full starter/provider matrix (artifact + required key per provider, and the v1.5.2→v1.5.5 change list) lives in `references/providers.md` — read it before adding a dependency or asserting something is new in v1.5.5.
 
 ## Agent Authoring
 
@@ -102,6 +102,7 @@ Domain objects carry data and behavior — not anemic DTOs. Expose methods to LL
 - **@LlmTool** (Embabel) / **@Tool** (Spring AI) — expose JVM methods to LLMs
 - **ToolCallContext** — inject infrastructure metadata invisible to the LLM
 - **OneShotPerLoopTool** — prevent repeated tool calls in one planning loop
+- **ConfirmationGuardedTool** (v1.5.5) — gate a side-effecting tool behind user confirmation via a paired `confirm_<toolName>` verdict tool
 - **@Cost / costMethod / valueMethod** — compute action costs/values from blackboard state
 - **SpEL Conditions** — dynamic preconditions in `@Condition` / `@Action(pre = "...")`
 - **Subagent** — let the LLM invoke other agents as tools (`Subagent.ofClass(...).consuming(...)`)
@@ -231,7 +232,7 @@ For topics not covered in detail above, consult the reference files:
 | Z.ai provider (Zhipu GLM, native client) | `references/zai-provider.md` |
 | Tooling (IntelliJ IDEA plugin) | `references/tooling.md` |
 | Production deployment (Docker, K8s, health, security) | `references/production-deployment.md` |
-| Starter artifacts, provider keys, v1.5.2/v1.5.3/v1.5.4 change list | `references/providers.md` |
+| Starter artifacts, provider keys, v1.5.2–v1.5.5 change list | `references/providers.md` |
 
 > **Rule:** Application code uses only `com.embabel.agent.api.*`. SPI (`com.embabel.agent.spi.*`) is for framework extension only and is subject to change.
 
@@ -305,7 +306,7 @@ Requires `uvx` and `git`; templates: [Java](https://github.com/embabel/java-agen
 
 ## Limitations
 
-- **Version-pinned** — this guide targets v1.5.4; APIs in other releases may differ, so verify against the pinned upstream docs before porting code
+- **Version-pinned** — this guide targets v1.5.5; APIs in other releases may differ, so verify against the pinned upstream docs before porting code
 - **Process persistence** — the snapshot factory supports `InMemoryBlackboard` and assumes at most one pending awaitable per `WAITING` process; writes are not transactional; renaming an agent class requires a snapshot migration (`references/persistence.md`)
 - **MCP SSE transport** — deprecated for removal in a future Spring AI release; new deployments should use `protocol: STREAMABLE`
 - **Cache-backed persistence** — the Spring `CacheManager` adapter has no atomic compare-and-set, so it is single-node only unless a backend-native `AgentCacheProvider` is used (`references/cache.md`)

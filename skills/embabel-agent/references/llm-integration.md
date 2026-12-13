@@ -150,9 +150,9 @@ embabel:
     roles:
       cheapest:
         openai:
-          model: gpt-4.1-nano
+          model: gpt-6-luna
         anthropic:
-          model: claude-haiku-4-5
+          model: claude-haiku-5-5
 ```
 <1> A role from `roles` or from the flat `llms` map, not a model name
 
@@ -476,6 +476,30 @@ val cachingConfig = AnthropicCachingConfig(
 
 > **Tip:** Start with `systemPrompt = true` and `tools = true` for the best cost/latency ratio. Add conversation history caching as needed.
 
+### Cache Accounting (v1.5.5)
+
+Whatever the caching configuration above caches, Embabel counts. Cache reads and writes count as
+input tokens: `Usage.promptTokens` includes them, and `Usage.cacheReadInputTokens` and
+`Usage.cacheWriteInputTokens` report them separately. Token totals, cost and early-termination
+budgets therefore include cached input.
+
+- Bundled Anthropic models carry Anthropic's published cache-read and 5-minute cache-write rates.
+- An Anthropic or Bedrock Claude model whose pricing model does not set cache rates prices cache
+  reads at its input rate (cost is never under-stated) and cache writes at 125% of it — Anthropic's
+  5-minute cache-write rate for current models. Anthropic and Bedrock models can override either
+  rate in their `pricing_model` with `usd_per1m_cache_read_input_tokens` or
+  `usd_per1m_cache_write_input_tokens` (e.g. for the 1-hour cache TTL). Other models price both at
+  the input rate. This holds for configured models and for models built with
+  `AnthropicModelFactory` (BYOK).
+- **Streaming caveat:** Spring AI's Anthropic streaming adapter takes cache counts only from the
+  final `message_delta` event (whose usage is cumulative per Anthropic's API schema). A gateway or
+  provider that reports cache counts only in `message_start` records cached input as zero when
+  streaming.
+
+Embabel also provides extension methods that read Anthropic's own cache counts from the native
+usage on the `Usage` object, for logging and checking cache hits. They **do not change** what is
+counted.
+
 ---
 
 ## Native Structured Output
@@ -513,7 +537,7 @@ val options = LlmOptions.fromModel(OpenAiModels.GPT_4O)
 ### Limitations
 
 - **Required fields**: OpenAI native structured output requires `required` to include every property. Optional Java reference fields are not treated as required unless annotated (e.g., `@NotNull` or `@JsonProperty(required = true)`)
-- **Arrays of objects**: May not be supported in all providers
+- **Nested and nullable arrays**: In the `DEFAULT` mode, arrays of arrays (`List<List<T>>`) and nullable arrays (`Optional<List<T>>`) fail the compatibility check, so Embabel falls back to normal object construction for them
 - **Streaming**: Native structured output is not supported for streaming by Spring AI currently
 - **Provider coverage**: OpenAI-compatible `response_format` is the primary supported path. Models built on the OpenAI Responses API send the same schema as `text.format` (see `customizing.md` for their `nativeSupport` settings). Anthropic native structured output is currently disabled by default until its semantics are verified
 
@@ -554,6 +578,42 @@ honoured — the `const` is whatever Jackson would write.
 > schema path for any call whose output type contains a `@EnumAsOneOf` field. The
 > `@JsonPropertyDescription` text is still sent to the model through the prompt schema on all
 > providers.
+
+### Customizing the JSON Schema Generator (v1.5.5)
+
+Embabel generates the JSON Schema for structured output with [victools
+jsonschema-generator](https://central.sonatype.com/artifact/com.github.victools/jsonschema-generator).
+The default configuration already describes Java `Optional<T>` of a scalar or an object as a
+nullable type, and arrays of scalars and of objects as arrays; native structured output accepts
+both when the properties are required (see Limitations above). Other types are not described
+correctly by the default configuration — collections and optional values of other JVM languages,
+custom value types. To change how such a type is described, declare a `SchemaGeneratorCustomizer`
+as a Spring bean. It receives the victools `SchemaGeneratorConfigBuilder` for structured-output
+calls (streaming or not), so it can add victools modules, custom definitions or other settings:
+
+```kotlin
+val tagsAsArray = SchemaGeneratorCustomizer { builder ->
+    builder.forTypesInGeneral().withCustomDefinitionProvider(
+        CustomDefinitionProviderV2 { javaType, context ->
+            if (javaType.erasedType == Tags::class.java) {
+                CustomDefinition(context.generatorConfig.createObjectNode().put("type", "array"))
+            } else {
+                null
+            }
+        }
+    )
+}
+```
+
+- Customizers are applied in bean order (`@Order`), after Embabel's own configuration. When several
+  custom definition providers return a definition for the same type, victools uses the one
+  registered first, so the earlier customizer wins.
+- Native structured output uses the customized schema; in the `DEFAULT` mode unsupported shapes
+  still fall back to the prompt-based schema (see Limitations above).
+- Tool input schemas are not affected.
+- `SchemaGeneratorCustomizer` beans are applied after `@EnumAsOneOf` handling, so a custom
+  definition cannot replace the `oneOf` schema of an `@EnumAsOneOf` enum — but it can define the
+  schema of any other enum.
 
 ---
 
@@ -621,6 +681,33 @@ These settings are off-by-default so existing deployments using strong models be
 
 ---
 
+## Continuing an OpenAI Responses API Conversation (v1.5.5)
+
+Models routed through OpenAI's Responses API return a response ID that can be used to continue the
+server-side conversation without resending its earlier turns. The ID is available as the standard
+Spring AI `ChatResponseMetadata.id` value. Pass that value on the next call through
+`OpenAiChatOptions.extraBody` using `OpenAiResponsesOptions.PREVIOUS_RESPONSE_ID`:
+
+```kotlin
+val firstResponse = model.call(Prompt("Tell me a short story"))
+
+val continuationOptions = OpenAiChatOptions.builder()
+    .model("gpt-5-pro")
+    .extraBody(mapOf(OpenAiResponsesOptions.PREVIOUS_RESPONSE_ID to firstResponse.metadata.id))
+    .build()
+
+val nextResponse = model.call(Prompt(listOf(UserMessage("Give it a happier ending")), continuationOptions))
+```
+
+- Send only the new input when using a previous response ID — resending the complete local history
+  would duplicate context already retained by OpenAI.
+- Applications are responsible for persisting the latest response ID and should apply their OpenAI
+  account's data-retention requirements to it.
+- This option applies only to models whose catalog entry selects the Responses API. It does not add
+  server-side tool execution; Embabel continues to own and execute the tool loop.
+
+---
+
 ## Custom Embedding Service
 
 Implement a custom embedding service independent of Spring AI for providers not supported by Spring AI, custom pre/post-processing, or proprietary embedding APIs.
@@ -649,4 +736,4 @@ Register as a Spring bean and it will be automatically discovered by the RAG sub
 
 ---
 
-*Source: Embabel Agent v1.5.4 documentation — `references/llms` and `references/types`*
+*Source: Embabel Agent v1.5.5 documentation — `references/llms` and `references/types`*

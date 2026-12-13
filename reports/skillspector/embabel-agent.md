@@ -1,7 +1,7 @@
 # SkillSpector Security Report
 
 **Skill:** embabel-agent  
-**Scanned:** 2026-11-06 15:35:04 UTC  
+**Scanned:** 2026-12-13 01:56:02 UTC  
 
 ## Risk Assessment
 
@@ -15,8 +15,8 @@
 
 | File | Type | Lines | Executable |
 |------|------|-------|------------|
-| `SKILL.md` | markdown | 312 | No |
-| `evals/evals.json` | json | 299 | No |
+| `SKILL.md` | markdown | 313 | No |
+| `evals/evals.json` | json | 344 | No |
 | `references/agent-skills.md` | markdown | 202 | No |
 | `references/annotations.md` | markdown | 319 | No |
 | `references/api-spi.md` | markdown | 12 | No |
@@ -25,9 +25,9 @@
 | `references/cache.md` | markdown | 72 | No |
 | `references/chatbots.md` | markdown | 468 | No |
 | `references/common-pitfalls.md` | markdown | 142 | No |
-| `references/configuration.md` | markdown | 581 | No |
-| `references/cost-tracking.md` | markdown | 113 | No |
-| `references/customizing.md` | markdown | 191 | No |
+| `references/configuration.md` | markdown | 617 | No |
+| `references/cost-tracking.md` | markdown | 131 | No |
+| `references/customizing.md` | markdown | 247 | No |
 | `references/dashscope.md` | markdown | 110 | No |
 | `references/decision-providers.md` | markdown | 233 | No |
 | `references/decision-specs.md` | markdown | 199 | No |
@@ -38,52 +38,36 @@
 | `references/examples.md` | markdown | 90 | No |
 | `references/flow.md` | markdown | 176 | No |
 | `references/guardrails.md` | markdown | 316 | No |
-| `references/integrations.md` | markdown | 407 | No |
+| `references/integrations.md` | markdown | 497 | No |
 | `references/interceptors.md` | markdown | 183 | No |
 | `references/invoking.md` | markdown | 359 | No |
-| `references/llm-integration.md` | markdown | 652 | No |
+| `references/llm-integration.md` | markdown | 739 | No |
 | `references/migrating.md` | markdown | 202 | No |
 | `references/minimax.md` | markdown | 119 | No |
-| `references/persistence.md` | markdown | 150 | No |
+| `references/persistence.md` | markdown | 170 | No |
 | `references/planners.md` | markdown | 349 | No |
-| `references/production-deployment.md` | markdown | 277 | No |
-| `references/providers.md` | markdown | 180 | No |
-| `references/rag.md` | markdown | 318 | No |
+| `references/production-deployment.md` | markdown | 298 | No |
+| `references/providers.md` | markdown | 241 | No |
+| `references/rag.md` | markdown | 338 | No |
 | `references/states.md` | markdown | 249 | No |
 | `references/streaming.md` | markdown | 114 | No |
 | `references/structured-prompts.md` | markdown | 194 | No |
 | `references/termination.md` | markdown | 114 | No |
 | `references/testing.md` | markdown | 471 | No |
-| `references/thinking.md` | markdown | 174 | No |
+| `references/thinking.md` | markdown | 204 | No |
 | `references/tooling.md` | markdown | 45 | No |
-| `references/tools.md` | markdown | 406 | No |
+| `references/tools.md` | markdown | 477 | No |
 | `references/troubleshooting.md` | markdown | 202 | No |
 | `references/types.md` | markdown | 213 | No |
 | `references/zai-provider.md` | markdown | 115 | No |
 | `scripts/project-creator.sh` | shell | 98 | Yes |
 | `skill-card.md` | markdown | 111 | No |
 
-## Issues (18)
+## Issues (17)
 
 ### 🔴 HIGH: AE1
 
-**Location:** `SKILL.md:158`  
-**Confidence:** 100%  
-
-**Message:** Referenced artifact was not completely inspected
-
-**Remediation:** Review the reported expression and analyzer's parsing limitation; correct the scanner if it misinterprets valid source, then rerun the scan. Keep required references; incomplete analysis is not proof of malicious evasion.
-
-**Evidence:**
-- **reasons:** `[{'reason_code': 'static_parse_limit', 'message': "A security-relevant expression exceeded a bounded static parser's span limit.", 'phase': 'static', 'analyzers': ['static_patterns_tool_misuse']}]`
-- **target_disposition:** `partial`
-- **target_path:** `references/rag.md`
-
----
-
-### 🔴 HIGH: AE1
-
-**Location:** `SKILL.md:240`  
+**Location:** `SKILL.md:241`  
 **Confidence:** 100%  
 
 **Message:** Referenced artifact was not completely inspected
@@ -110,7 +94,7 @@
 
 ### 🔴 HIGH: TM1
 
-**Location:** `references/configuration.md:516`  
+**Location:** `references/configuration.md:552`  
 **Confidence:** 80%  
 
 **Message:** Tool Parameter Abuse
@@ -176,7 +160,7 @@
 
 ### 🟡 MEDIUM: E1
 
-**Location:** `references/configuration.md:240`  
+**Location:** `references/configuration.md:251`  
 **Confidence:** 50%  
 
 **Message:** External Transmission
@@ -187,7 +171,7 @@
 
 ### 🟡 MEDIUM: E1
 
-**Location:** `references/configuration.md:247`  
+**Location:** `references/configuration.md:258`  
 **Confidence:** 50%  
 
 **Message:** External Transmission
@@ -231,7 +215,7 @@
 
 ### 🟡 MEDIUM: RP1
 
-**Location:** `references/production-deployment.md:101`  
+**Location:** `references/production-deployment.md:122`  
 **Confidence:** 75%  
 
 **Message:** Docker image referenced without tag or digest: 'docker run -e'.
@@ -279,9 +263,9 @@
 |--------|-------|
 | Execution | successful |
 | Status | partial |
-| Coverage | 95.7% |
-| Fully inspected | 45 |
-| Partially inspected | 2 |
+| Coverage | 97.9% |
+| Fully inspected | 46 |
+| Partially inspected | 1 |
 | Entirely uninspected | 0 |
 
 ### Ledger Exceptions
@@ -290,10 +274,8 @@
 |-----------------|----------|---------|
 | reference_missing | `SKILL.md:30-30` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 | reference_missing | `SKILL.md:45-45` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:234-234` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:244-244` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:245-245` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 | static_parse_limit | `references/configuration.md` | A security-relevant expression exceeded a bounded static parser's span limit. |
-| static_parse_limit | `references/rag.md` | A security-relevant expression exceeded a bounded static parser's span limit. |
 
 ### Analyzer Statuses
 

@@ -58,22 +58,43 @@ Pick a starter matching your LLM provider:
 ```xml
 <!-- OpenAI -->
 <dependency>
-    <groupId>io.embabel.agent</groupId>
+    <groupId>com.embabel.agent</groupId>
     <artifactId>embabel-agent-starter-openai</artifactId>
 </dependency>
 
 <!-- Anthropic -->
 <dependency>
-    <groupId>io.embabel.agent</groupId>
+    <groupId>com.embabel.agent</groupId>
     <artifactId>embabel-agent-starter-anthropic</artifactId>
 </dependency>
 
 <!-- Ollama (local) -->
 <dependency>
-    <groupId>io.embabel.agent</groupId>
+    <groupId>com.embabel.agent</groupId>
     <artifactId>embabel-agent-starter-ollama</artifactId>
 </dependency>
 ```
+
+### Interactive Shell Lifecycle (v1.5.5)
+
+Type `quit` or `exit` at the shell prompt to end the interactive shell (the v1.5.5 Spring Shell 4
+fix). When context closing is enabled, Embabel closes the application context and terminates the
+JVM with `System.exit`, so threads still running outside Spring's control do not keep the process
+alive. The application's exit code comes from any `ExitCodeGenerator` beans, as with
+`SpringApplication.exit`.
+
+- Set `embabel.agent.shell.interactive.enabled=false` to disable interactive mode. If you
+  explicitly set `spring.shell.interactive.enabled`, Embabel uses that value so applications
+  already configured through Spring Shell keep their chosen setting. With neither interactive
+  property set, interactive mode defaults to `true`.
+- Embabel decides whether to close the context after application runners finish from the first
+  configured setting in this order: (1) an explicit `spring.shell.context.close` value, (2) an
+  explicit `embabel.agent.shell.context-close` value (maps to the `contextClose` field in
+  `AgentShellProperties`), (3) the effective interactive setting — by default the context closes in
+  interactive mode and stays open when interactive mode is disabled. Spring `false` with Embabel
+  `true` resolves to `false`, and Spring `true` with Embabel `false` resolves to `true`.
+- For example, set `spring.shell.context.close=false` to keep serving web requests after the shell
+  ends (`EmbelMockitoIntegrationTest` uses that setting to keep the test context open).
 
 ## Docker Deployment
 
@@ -107,7 +128,7 @@ Embabel includes a `Docker Models` starter for running OpenAI-compatible models 
 
 ```xml
 <dependency>
-    <groupId>io.embabel.agent</groupId>
+    <groupId>com.embabel.agent</groupId>
     <artifactId>embabel-agent-starter-dockermodels</artifactId>
 </dependency>
 ```
@@ -274,4 +295,4 @@ Always use HTTPS in production for REST and SSE endpoints. Configure your revers
 - [ ] On Java 25+, verify container CPU limits are sufficient for parallelism needs
 ---
 
-*Source: Embabel Agent v1.5.4 documentation*
+*Source: Embabel Agent v1.5.5 documentation*

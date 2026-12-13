@@ -313,7 +313,7 @@ Storage type is configured once when creating the chatbot, not per-call.
 
 ```xml
 <dependency>
-    <groupId>com.embabel.chat</groupId>
+    <groupId>com.embabel.agent</groupId>
     <artifactId>embabel-chat-store</artifactId>
 </dependency>
 ```
@@ -465,4 +465,4 @@ See the [rag-demo project](https://github.com/embabel/rag-demo) for a complete c
 - Assets track structured outputs at conversation and message levels; `AssetStore`/`DurableAsset` make asset content durable (v1.5.3)
 ---
 
-*Source: Embabel Agent v1.5.4 documentation*
+*Source: Embabel Agent v1.5.5 documentation*

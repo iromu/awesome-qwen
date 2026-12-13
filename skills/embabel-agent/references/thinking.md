@@ -152,6 +152,33 @@ Known limitations:
 - **Streaming:** native thinking SSE events are not yet extracted from the streaming path; thinking
   blocks are only available from blocking (`createObject`) calls.
 
+## Reasoning Effort (v1.5.5)
+
+`LlmOptions.withReasoningEffort` sets how hard a reasoning model thinks, with one setting for every
+provider. The levels are `NONE`, `LOW`, `MEDIUM`, `HIGH`, `XHIGH` and `MAX`:
+
+```kotlin
+LlmOptions.withModel("claude-sonnet-5-5").withReasoningEffort(ReasoningEffort.LOW)
+```
+
+- Set it for a role in configuration, e.g.
+  `embabel.models.roles.best.anthropic.reasoning-effort=low`.
+- A caller that chooses its own thinking (`withoutThinking()` or a token budget) does **not**
+  inherit the role's effort; a caller's own effort always applies.
+- Extraction-only thinking (`Thinking.withExtraction()`, `PromptRunner.thinking()`) chooses neither,
+  so it inherits the role's effort — as does thinking configured or stored as `enabled: false` with
+  `extract-thinking: true` and no token budget. To turn thinking off and still extract, add
+  `opt-out: true`.
+- Every `LlmOptions` JSON now includes `"reasoningEffort":null`, so readers that reject unknown JSON
+  properties need this version before reading it.
+
+| Provider | What is sent |
+|----------|--------------|
+| OpenAI | `reasoning.effort` on the Responses API. On Chat Completions, `reasoning_effort` is sent only to OpenAI's own endpoint and to compatible providers that opt in. A model rejects a level it does not offer. `withOpenAiReasoningEffort` takes precedence when both are set |
+| Anthropic | `LOW`–`MAX` as `output_config.effort`, with thinking left at the model's default unless the caller set thinking. The effort takes precedence over the level a `Thinking.withTokenBudget` budget maps to; Embabel omits effort for models that do not support the parameter. `NONE` disables thinking on models whose catalog entry declares `thinking.can_be_disabled: true` in `anthropic-models.yml`, and fails with `UnsupportedOperationException` on any other model |
+| Google GenAI | `LOW`, `MEDIUM`, `HIGH` are sent as the Gemini `thinkingLevel` of the same name. A `withTokenBudget` budget and a level are never both sent (Gemini refuses a request that has both). `withoutThinking()` on a model whose `google-genai-models.yml` entry sets `thinking.can_be_disabled: true` sends only `thinkingBudget = 0`, with no level; on other models the level is still sent because the opt-out cannot turn their thinking off. `NONE`, `XHIGH` and `MAX` throw `UnsupportedOperationException` (Spring AI only sends levels up to `HIGH`; Gemini has no "off" level). Gemini 2.5 models are not supported — they only take a budget, and Google is retiring them (2.5 Pro/Flash shut down 2026-12-01) |
+| Others | Ignored |
+
 ## Provider Notes
 
 Embabel exposes thinking through a provider-neutral API (`PromptRunner.thinking()` /
@@ -165,10 +192,13 @@ capabilities; no provider-specific configuration is required at the application 
   thinking requests are sent correctly, but the response `thinking` field is not yet extracted.
 - **Google GenAI** — thinking extraction is partially supported via Spring AI
   (`includeThoughts`, `thinkingBudget`); behavior may vary by model and integration version.
+  Opting out of thinking (`withoutThinking()`) sends `thinkingBudget = 0` only for models whose
+  entry in `google-genai-models.yml` sets `thinking.can_be_disabled: true`; for other models the
+  opt-out is ignored and a warning is logged once per model.
 
 Some providers expose reasoning on the assistant message itself; others through generation metadata.
 As a result, the presence and shape of extracted thinking blocks may vary by provider and Spring AI
 integration version.
 ---
 
-*Source: Embabel Agent v1.5.4 documentation — `references/thinking`*
+*Source: Embabel Agent v1.5.5 documentation — `references/thinking`*

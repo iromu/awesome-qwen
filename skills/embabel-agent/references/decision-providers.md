@@ -230,4 +230,4 @@ TRACE content when capture is on),
 `com.embabel.agent.systemone` (INFO/WARN/DEBUG/TRACE System One calls). Lines up to DEBUG hold no
 input, instructions, option/level text, received category ids, credentials or provider text.
 
-*Source: Embabel Agent v1.5.4 documentation — `references/systemone`, `references/typesafe`, `references/cloudflare`, `references/llm-decisions`, `references/decision-providers`*
+*Source: Embabel Agent v1.5.5 documentation — `references/systemone`, `references/typesafe`, `references/cloudflare`, `references/llm-decisions`, `references/decision-providers`*

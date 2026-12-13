@@ -19,14 +19,25 @@ Each event exposes:
 | `interactionId` | Identifier of the originating interaction |
 | `agentProcess` | The agent process that triggered the call (`agentProcess.id` to group, `agentProcess.agent.name` to label) |
 
+## Thinking and Cache Tokens (v1.5.5)
+
+- Thinking counts as output. `Usage.completionTokens` includes it, and
+  `Usage.billableUsage.thinkingTokens` reports it on its own when the provider reports it.
+- Gemini reports thinking apart from the completion, so Embabel adds it to the completion. OpenAI
+  and Anthropic already count it inside.
+- Most bundled Google GenAI models carry Google's cache price, so a cache hit costs less. A model
+  without one prices cache reads at the input price.
+- Gemini's OpenAI-compatible endpoint does not report cache reads, so Embabel prices the whole
+  prompt at the input price. The cost it shows can be slightly higher than Google's bill.
+
+For Anthropic cache reads/writes counted in usage, cost and budgets, see the cache accounting
+section in `llm-integration.md`.
+
 ## Listening for LlmInvocationEvent
 
 Implement `AgenticEventListener` and react to the events you care about. The listener is registered like any other Embabel event listener.
 
 ```java
-import io.emabel.agent.framework.events.AgenticEventListener;
-import io.emabel.agent.framework.events.LlmInvocationEvent;
-import io.emabel.agent.framework.events.AgentProcessEvent;
 import java.util.concurrent.ConcurrentHashMap;
 import it.unimi.dsi.fastutil.doubles.DoubleAdder;
 
@@ -73,10 +84,8 @@ The pattern combines two pieces:
 ### Budget Guardrail Example
 
 ```java
-import io.emabel.agent.framework.guardrails.UserInputGuardRail;
-import io.emabel.agent.framework.guardrails.ValidationResult;
-import java.util.concurrent.ConcurrentHashMap;
 import it.unimi.dsi.fastutil.doubles.DoubleAdder;
+import java.util.List;
 
 public class BudgetGuardrail implements UserInputGuardRail {
 
@@ -93,14 +102,23 @@ public class BudgetGuardrail implements UserInputGuardRail {
     }
 
     @Override
-    public ValidationResult validate(String userInput) {
+    public String getName() { return "BudgetGuardrail"; }
+
+    @Override
+    public String getDescription() {
+        return "Blocks LLM calls once the accumulated spend reaches the budget";
+    }
+
+    @Override
+    public ValidationResult validate(String input, Blackboard blackboard) {
         if (totalSpend.sum() >= budgetLimit) {
-            return ValidationResult.critical(
-                "Budget exceeded: $" + String.format("%.2f", totalSpend.sum())
-                + " / $" + String.format("%.2f", budgetLimit)
-            );
+            return new ValidationResult(true, List.of(
+                new ValidationError("budget-exceeded",
+                    "Budget exceeded: $" + String.format("%.2f", totalSpend.sum())
+                    + " / $" + String.format("%.2f", budgetLimit),
+                    ValidationSeverity.CRITICAL)));
         }
-        return ValidationResult.valid();
+        return ValidationResult.VALID;
     }
 }
 ```
@@ -110,4 +128,4 @@ Wire the listener and guardrail into the same agent process. The listener accumu
 > **NOTE:** For a hard cap on the agent process itself (e.g. "stop this run after $1 of total spend"), see `EarlyTerminationPolicy`. Use it standalone or alongside the Budget Guardrail as a safety net.
 ---
 
-*Source: Embabel Agent v1.5.4 documentation*
+*Source: Embabel Agent v1.5.5 documentation*

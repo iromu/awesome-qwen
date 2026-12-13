@@ -195,4 +195,4 @@ records one logical observation and leaves the underlying call to record its own
 See `decision-specs.md` for building/reading specs and `decision-providers.md` for TypeSafe,
 Cloudflare, the System One protocol, prompted LLM decisions, and BYOK.
 
-*Source: Embabel Agent v1.5.4 documentation — `references/decision-execution`, `references/classification`, `references/decision-providers`*
+*Source: Embabel Agent v1.5.5 documentation — `references/decision-execution`, `references/classification`, `references/decision-providers`*

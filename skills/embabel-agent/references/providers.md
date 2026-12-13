@@ -1,4 +1,4 @@
-# Starters, providers, and what changed in v1.5.4
+# Starters, providers, and what changed in v1.5.5
 
 Moved out of `SKILL.md` so the main guide stays under the per-file token budget.
 Verify against the pinned upstream docs before trusting any symbol here.
@@ -24,7 +24,7 @@ repository needed for stable releases.
 |----------|---------|-------------|
 | OpenAI | `embabel-agent-starter-openai` | `OPENAI_API_KEY` |
 | OpenAI Custom (Groq, OpenRouter) | `embabel-agent-starter-openai-custom` | `OPENAI_CUSTOM_API_KEY` |
-| Anthropic | `embabel-agent-starter-anthropic` | `ANTHROPIC_API_KEY` |
+| Anthropic | `embabel-agent-starter-anthropic` | `ANTHROPIC_API_KEY` (+ `ANTHROPIC_WORKSPACE_ID` for a key not scoped to a workspace) |
 | Google Gemini (OpenAI-compatible) | `embabel-agent-starter-gemini` | `GEMINI_API_KEY` |
 | Google GenAI (Native, Gemini 3.x) | `embabel-agent-starter-google-genai` | `GOOGLE_API_KEY` |
 | DeepSeek | `embabel-agent-starter-deepseek` | `DEEPSEEK_API_KEY` |
@@ -58,6 +58,62 @@ Provider-specific notes:
 
 Full provider configuration details: `configuration.md`.
 
+## New in v1.5.5
+
+- **Confirmation Guarded Tool** — `ConfirmationGuardedTool` wraps a side-effecting tool so it runs
+  only after the user confirms, via a paired verdict tool `confirm_<toolName>` (prefix and note
+  customizable through `ConfirmationGuardOptions`). `ConfirmationMode.ASK_VIA_LLM` (default; the
+  process keeps running while the LLM collects the answer) or `PAUSE_PROCESS` (throws
+  `AwaitableResponseException` with a `ToolCallConfirmationRequest`, process `WAITING`). State lives
+  on the blackboard as `ToolCallProposal`/`ToolCallVerdict`/`ToolCallOutcome`. See `tools.md`.
+- **Reasoning Effort** — `LlmOptions.withReasoningEffort(ReasoningEffort.X)` (levels `NONE`–`MAX`)
+  is one setting for every provider; settable per role
+  (`embabel.models.roles.<role>.<provider>.reasoning-effort`). OpenAI gets `reasoning.effort` /
+  `reasoning_effort`, Anthropic `output_config.effort`, Google GenAI `thinkingLevel`; others ignore
+  it. Every `LlmOptions` JSON now includes `"reasoningEffort":null`. See `thinking.md`.
+- **OpenAI Responses API continuation** — a Responses-served model returns a response ID
+  (`ChatResponseMetadata.id`) that continues the server-side conversation via
+  `OpenAiChatOptions.extraBody` + `OpenAiResponsesOptions.PREVIOUS_RESPONSE_ID`; send only the new
+  input. See `llm-integration.md`.
+- **Anthropic cache accounting** — cache reads/writes count as input tokens
+  (`Usage.cacheReadInputTokens`/`cacheWriteInputTokens`, included in `Usage.promptTokens`, cost and
+  early-termination budgets); thinking counts as output. Bundled Anthropic models carry the
+  published cache rates. See `llm-integration.md`, `cost-tracking.md`.
+- **A2A hardening** — server task retention (`embabel.agent.platform.a2a.server.task-retention`,
+  default 1h) for `tasks/get`/`tasks/resubscribe`; client timeouts; agent calls go through the
+  `a2aRestClient` bean (W3C `traceparent` propagation); inbound `contextId` propagates automatically
+  across multi-agent chains (span tag `a2a.context_id`). See `integrations.md`.
+- **BYOK: catalog-driven models + lifecycle** — `OpenAiCompatibleModelFactory.llm(...)` builds a
+  model the way the shipped OpenAI catalog declares it (GPT-6 → Responses API, GPT-4.1 → Chat
+  Completions); Responses BYOK now sends media (`input_image`/`input_file`); Anthropic and
+  OpenAI-compatible BYOK services are `AutoCloseable` (shared SDK clients released on close). See
+  `customizing.md`.
+- **OpenAI API format overrides** —
+  `embabel.agent.platform.models.openai.api-format-overrides[<model-id>]=CHAT_COMPLETIONS|RESPONSES`
+  overrides the bundled API format for one model (e.g. keep `gpt-5.4-mini` on Chat Completions for
+  streaming). See `configuration.md`.
+- **JSON Schema generator customizer** — `SchemaGeneratorCustomizer` beans (victools
+  `SchemaGeneratorConfigBuilder`) change how non-default types are described for structured output;
+  applied after `@EnumAsOneOf` handling, tool input schemas unaffected. See `llm-integration.md`.
+- **RAG section URIs** — chunks carry a `uri` (application `metadata["url"]`, else the leaf
+  section's URL) so search results can link to the quoted section; the Markdown parser only treats
+  headings outside code fences as headings and honours pandoc/kramdown id attributes
+  (`## Title {#id}`) as section URI fragments. See `rag.md`.
+- **Form binding across restore** — register the framework's `FormBindingRequestSerializer` bean to
+  preserve a pending `FormBindingRequest` across snapshot restore. See `persistence.md`.
+- **`returnDirect` in parallel mode** — the tool loop collects the batch before returning; with
+  several direct-return requests it returns the last available result in tool-call order. See
+  `tools.md`.
+- **Model catalog refresh** — `gemini-4-carbon` is now the latest Gemini 4 (`gemini-4-neon` added
+  between Carbon and Hydrogen); `gemini-2.5-pro`/`gemini-2.5-flash` deprecated by Google (shut down
+  2026-12-01); several Mistral ids retired by Mistral with replacements named; docs examples use
+  `gpt-6-luna`/`gpt-6-astra` and `claude-haiku-5-5`. See `configuration.md`.
+- **Shell exit fixed** — `quit`/`exit` end the interactive shell (Spring Shell 4 compatibility);
+  context-close behaviour configurable via `spring.shell.context.close` /
+  `embabel.agent.shell.context-close`. See `production-deployment.md`.
+- **`embabel-chat-store` groupId corrected** — the artifact is published under `com.embabel.agent`
+  (docs previously said `com.embabel.chat`). See `chatbots.md`.
+
 ## New in v1.5.4
 
 - **Decision & classification services (experimental)** — a new family of services that ask a
@@ -83,7 +139,8 @@ Full provider configuration details: `configuration.md`.
 - **Responses API transport** — `openAiResponsesLlm` for GPT-5.6/GPT-6 models (which reject
   function tools over Chat Completions when reasoning is enabled, and are served only over
   Responses for `*-pro`); set reasoning effort per call with
-  `LlmOptions.withOpenAiReasoningEffort(...)`. No streaming, rejects media. See `customizing.md`.
+  `LlmOptions.withOpenAiReasoningEffort(...)`. No streaming; v1.5.4 rejected media in messages
+  (superseded in v1.5.5 — BYOK Responses services now send media, see above). See `customizing.md`.
 - **Native thinking (Anthropic adaptive models)** — `ThinkingOrigin` enum
   (`PROMPT_EXTRACTED`/`NATIVE`); Claude 5.x and Claude ≥4.7 use the adaptive thinking API via
   `Thinking.withTokenBudget(n)`, mapped to an effort level. See `thinking.md`.
@@ -178,3 +235,7 @@ Full provider configuration details: `configuration.md`.
   `withExcludedTags(...)`. See `thinking.md`.
 - **Z.ai native provider** — first-class `embabel-agent-starter-zai` (GLM family,
   native thinking). See `zai-provider.md`.
+
+---
+
+*Source: Embabel Agent v1.5.5 documentation — `getting-started/installing` and release notes*

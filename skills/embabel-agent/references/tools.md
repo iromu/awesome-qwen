@@ -25,6 +25,17 @@ public class MathTools {
 - Not supported: `Optional`, async types, reactive types, functional types
 - Tool methods can bind to `AgentProcess` to publish objects to the blackboard
 
+### @LlmTool Attributes
+
+- `name` — tool name (defaults to the method name if empty)
+- `description` — what the tool does (required)
+- `returnDirect` — return the result directly without further LLM processing
+
+In parallel mode (v1.5.5), the loop collects the batch results before returning. If several tools
+request direct return, the loop returns the last of their available results in the model's tool-call
+order. Ordinary execution errors and timeouts from sibling calls are recorded in the conversation
+history. The loop can still return a successful direct-return result without calling the model again.
+
 ### Generic Tool Parameters (v1.5.4)
 
 Java `@LlmTool` methods can declare generic collection parameters such as `List<Item>`,
@@ -122,6 +133,66 @@ context.ai()
     .withTools(gatedTools)
     .respond(messages)
 ```
+
+---
+
+## ConfirmationGuardedTool (v1.5.5)
+
+`ConfirmationGuardedTool` wraps a side-effecting tool so it only runs once the user has confirmed,
+and lets the LLM in the loop collect that confirmation. It is paired with a verdict tool named
+`confirm_<toolName>`, through which the LLM records the user's yes or no. Both tools must be
+available to the LLM.
+
+```java
+ConfirmationGuardedTool guard = ConfirmationGuardedTool.of(createTask(), "Create this task?");
+
+// Pass both the guard and its verdict tool to the prompt runner
+promptRunner.withTools(guard.tools());
+guard.getVerdictTool().getDefinition().getName(); // "confirm_create_task"
+```
+
+```kotlin
+val guard = createTaskTool.withLlmConfirmation("Create this task?")
+
+// Pass both the guard and its verdict tool to the prompt runner
+promptRunner.withTools(guard.tools())
+```
+
+The guard's definition never changes: it is the delegate's, with one sentence appended saying the
+tool requires confirmation. Both the appended sentence and the verdict tool's name prefix can be
+changed through `ConfirmationGuardOptions` (a blank note leaves the description untouched):
+
+```java
+ConfirmationGuardOptions options = ConfirmationGuardOptions.DEFAULT
+        .withConfirmationNote("Check with the user first.")
+        .withVerdictToolPrefix("approve_");
+
+ConfirmationGuardedTool guard = ConfirmationGuardedTool.of(
+        createTask(), "Create this task?", ConfirmationMode.ASK_VIA_LLM, options);
+```
+
+State lives on the blackboard as three plain records — `ToolCallProposal`, `ToolCallVerdict` and
+`ToolCallOutcome` — keyed by tool name, so several guarded tools can coexist in one loop. The flow
+for a call with arguments `A`:
+
+1. No open proposal: the guard records a proposal for `A`. In the default
+   `ConfirmationMode.ASK_VIA_LLM` it returns an instruction telling the LLM to ask the user and
+   then call `confirm_<toolName>`. The process does not pause.
+2. The LLM asks the user, then calls `confirm_<toolName>` with `accepted=true` or `accepted=false`.
+   On acceptance the delegate runs with the *stored* arguments and its result is returned; on
+   decline the call is cancelled.
+3. A repeat call with the same arguments while the proposal is open returns the same instruction.
+   A call with different arguments supersedes the open proposal.
+4. A confirmation is single use — once consumed, the same call needs a fresh confirmation.
+
+Arguments are canonicalised before comparison (sorted keys, no whitespace, explicit nulls dropped,
+`1` equals `1.0`), so the LLM re-emitting the same call in a different shape is not treated as a
+new proposal. Arguments the user did not see are never executed.
+
+For shell or form based UIs use `ConfirmationMode.PAUSE_PROCESS`. The guard then throws
+`AwaitableResponseException` with a `ToolCallConfirmationRequest` (a `ConfirmationRequest`
+subclass), and the process enters the `WAITING` state. When the UX resolves it through `onResponse`
+and the process resumes, the next identical call executes the delegate.
 
 ---
 
@@ -403,4 +474,4 @@ var tool = UnfoldingTool.fromInstance(new DatabaseTools());
 - **Lazy MCP init requires three properties** — both Spring AI flags and `embabel.agent.platform.tools.lazy-init=true`
 ---
 
-*Source: Embabel Agent v1.5.4 documentation*
+*Source: Embabel Agent v1.5.5 documentation*

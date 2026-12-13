@@ -227,6 +227,17 @@ A per-user (BYOK) key uses the same properties as the deployment's key for that 
 
 > **Important:** These providers use their own `read-timeout`. The generic `embabel.agent.platform.http-client.read-timeout` does **not** apply to them.
 
+### OpenAI API format overrides (v1.5.5)
+
+`embabel.agent.platform.models.openai.api-format-overrides[<model-id>]` (Map<String,
+OpenAiApiFormat>, default `{}`) overrides the bundled API format for one model. Values are
+`CHAT_COMPLETIONS` or `RESPONSES` — for example, keep GPT-5.4 Mini on Chat Completions when an
+application requires streaming:
+
+```properties
+embabel.agent.platform.models.openai.api-format-overrides[gpt-5.4-mini]=CHAT_COMPLETIONS
+```
+
 ### OpenAI Custom (Groq, Z.AI, etc.)
 
 ```yaml
@@ -258,7 +269,11 @@ embabel:
         anthropic:
           api-key: ${ANTHROPIC_API_KEY}
           base-url: ${ANTHROPIC_BASE_URL:}
+          workspace-id: ${ANTHROPIC_WORKSPACE_ID:}
 ```
+
+`ANTHROPIC_WORKSPACE_ID` (v1.5.5) names the workspace to use; it is required for an API key that
+is not scoped to a workspace.
 
 ### Google GenAI (Native — Gemini 3.x)
 
@@ -267,11 +282,11 @@ Uses the native Google GenAI SDK with full feature support including thinking mo
 ```yaml
 embabel:
   models:
-    default-llm: gemini-3.5-flash
+    default-llm: gemini-3.8-flash
     default-embedding-model: gemini-embedding-001
     llms:
-      fast: gemini-2.5-flash
-      best: gemini-2.5-pro
+      fast: gemini-3.8-flash
+      best: gemini-4-carbon
       reasoning: gemini-3.1-pro-preview
   agent:
     platform:
@@ -285,12 +300,14 @@ embabel:
           backoff-millis: 5000
 ```
 
-Available models (v1.5.4 refresh): `gemini-4-argon` (latest Gemini 4), `gemini-3.8-flash`
-(recommended Flash for new projects), `gemini-3.6-flash` (fast Flash), `gemini-3.5-flash-lite`
-(recommended lightweight), `gemini-3.1-pro-preview`, `gemini-2.5-pro`, `gemini-2.5-flash`,
-`gemini-2.5-flash-lite`, `gemini-2.0-flash`, `gemini-2.0-flash-lite`. Deprecated by Google:
-`gemini-3.5-flash` (use `gemini-3.6-flash`) and `gemini-3.1-flash-lite-preview` (use
-`gemini-3.1-flash-lite`).
+Available models (v1.5.5 refresh): `gemini-4-carbon` (latest Gemini 4), `gemini-4-neon` (between
+Carbon and Hydrogen), `gemini-4-argon`, `gemini-3.8-flash` (recommended Flash for new projects),
+`gemini-3.6-flash` (fast Flash), `gemini-3.5-flash-lite` (recommended lightweight),
+`gemini-3.1-flash-lite`, `gemini-3.1-pro-preview`, `gemini-3.1-pro-preview-customtools`,
+`gemini-2.5-flash-lite`. Deprecated by Google: `gemini-3.5-flash` (use `gemini-3.6-flash`),
+`gemini-3.1-flash-lite-preview` (use `gemini-3.1-flash-lite`), and `gemini-2.5-pro` /
+`gemini-2.5-flash` — these shut down on 2026-12-01 (use `gemini-3.8-flash` /
+`gemini-3.5-flash-lite`).
 
 Embedding: `gemini-embedding-2` (latest, 3072 dims) and `gemini-embedding-001` (3072 dims, $0.15/1M tokens).
 
@@ -355,6 +372,25 @@ embabel:
         mistralai:
           api-key: ${MISTRAL_API_KEY}
           base-url: ${MISTRAL_BASE_URL:https://api.mistral.ai}
+```
+
+Available models (v1.5.5): `mistral-large-2512` (Mistral Large 3, flagship),
+`mistral-medium-2604` (Mistral Medium 3.5, reasoning-capable mid tier),
+`mistral-small-2603` (Mistral Small 4, reasoning-capable small tier), `codestral-2508`
+(code generation), `ministral-8b-2512` / `ministral-3b-2512` (lightweight). Retired by Mistral:
+`mistral-medium-2508` (2026-08-31, use `mistral-medium-2604`), `mistral-small-2506` (2026-07-31,
+use `mistral-small-2603`), `magistral-medium-2509` and `magistral-small-2509` (2026-07-31, use
+`mistral-medium-2604` / `mistral-small-2603`), `devstral-2512` (2026-07-31, use
+`mistral-medium-2604`).
+
+```yaml
+embabel:
+  models:
+    default-llm: mistral-medium-2604
+    llms:
+      fast: mistral-small-2603
+      best: mistral-large-2512
+      reasoning: mistral-medium-2604
 ```
 
 ### AWS Bedrock
@@ -578,4 +614,4 @@ Experimental modules: `embabel-agent-discord`, `embabel-agent-remote`, `embabel-
 
 ---
 
-*Source: Embabel Agent v1.5.4 documentation — `references/configuration`, `references/llms`, `references/asynch-mode`, `references/decision-providers`*
+*Source: Embabel Agent v1.5.5 documentation — `references/configuration`, `references/llms`, `references/asynch-mode`, `references/decision-providers`*

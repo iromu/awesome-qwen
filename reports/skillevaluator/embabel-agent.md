@@ -3,7 +3,7 @@
 **Status:** ✅ PASSED
 **Profile:** external
 **Policy digest:** `sha256:1caeb0bf9c2e044705f32fcdbd773fea4d835d895b4e0ab20d1aaa5e28acd660`
-**Generated:** November 06, 2026 at 03:33 PM UTC
+**Generated:** December 13, 2026 at 01:51 AM UTC
 
 ## Summary
 
@@ -30,7 +30,7 @@
 - [OK] **frontmatter_valid**: Valid frontmatter for skill 'embabel-agent'
 - [OK] **folder_hierarchy**: Valid general skill structure: skills/embabel-agent/
 - [OK] **naming_convention**: Folder name 'embabel-agent' follows kebab-case convention
-- [OK] **line_count**: SKILL.md within line limit (312/500)
+- [OK] **line_count**: SKILL.md within line limit (313/500)
 - [OK] **body_heading**: Body contains a top-level heading
 - [OK] **body_recommended_section**: Found recommended section: '## Instructions' (or '## Usage')
 - [OK] **body_recommended_section**: Found recommended section: '## Examples'
@@ -41,7 +41,7 @@
 ### ✅ Semantic Version Validation
 *Validate optional metadata.version labels and require strict bumps*
 
-- [OK] **version_semver**: Valid semantic version: 1.5.4
+- [OK] **version_semver**: Valid semantic version: 1.5.5
 
 ### ✅ License Compliance
 *Validate license compliance for Skills, Rules, and Workflows*

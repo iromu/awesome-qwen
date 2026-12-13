@@ -112,8 +112,28 @@ fun luna(): LlmService<*> =
 - **Structured output** — native only when `nativeSupport` declares it; schemas that fail the
   native-output compatibility check fall back to prompt-based output. Without `nativeSupport`,
   structured output is prompt-based.
-- **Limits** — this transport does not stream, and it rejects media content in messages. The
-  endpoint must implement `/v1/responses`.
+- **Media (v1.5.5)** — media attached to a user message is sent after the text: images as
+  `input_image`, other media (such as a document from `withDocument`) as `input_file` — bytes as a
+  `data:` URL with the media's name, a string or URL as given. OpenAI decides which file types it
+  reads; a type it refuses fails the call with OpenAI's reason. (v1.5.4 rejected media here.)
+- **Limits** — this transport does not stream. The endpoint must implement `/v1/responses`.
+
+### BYOK: catalog-driven model building with `llm` (v1.5.5)
+
+`llm` builds a model the way the shipped OpenAI catalog (`models/openai-models.yml`) declares it,
+so you need not choose between `openAiResponsesLlm` and `openAiCompatibleLlm` yourself. For a
+model the catalog lists by its exact id, on OpenAI's own endpoint, it picks the catalog's
+transport, options and native structured output — GPT-6 gets the Responses API, GPT-4.1 gets Chat
+Completions. Any other model, provider or base URL gets `openAiCompatibleLlm`, so a gateway that
+only implements Chat Completions keeps working:
+
+```kotlin
+val astra: LlmService<*> = OpenAiCompatibleModelFactory(baseUrl = null, apiKey = apiKey)
+    .llm(model = "gpt-6-astra", pricingModel = PricingModel.ALL_YOU_CAN_EAT, provider = "OpenAI")
+```
+
+The `validating()` probe and the returned service are built with `llm`, so an OpenAI key gets each
+catalog model on the transport the catalog declares, GPT-6 included.
 
 ## Options Converters
 
@@ -171,6 +191,42 @@ public class EmbeddingModelsConfig {
 - Use `openAiResponsesLlm` for GPT-5.6/GPT-6 models served over the Responses API
 - Embedding models use `SpringAiEmbeddingService` with the same pattern
 
+## Closing BYOK Services (v1.5.5)
+
+### Anthropic
+
+`AnthropicModelFactory.build()` and `buildValidated()` return a service that implements
+`AutoCloseable` (also when `detectProvider` selects Anthropic). The factory builds an Embabel
+`SpringAiLlmService` around a Spring AI `AnthropicChatModel`, which uses two Anthropic SDK clients —
+one synchronous, one asynchronous. Closing the service releases both clients immediately. Let
+active calls finish and let streams complete or cancel their subscriptions before closing.
+
+A copy such as `service.withKnowledgeCutoffDate(LocalDate.of(2026, 1, 1))` uses the same chat model
+and clients — closing either service releases the shared clients, so finish using both instances
+before closing either one.
+
+`buildValidated()` closes its temporary probe service whether the probe succeeds or fails; on
+success the returned service has its own clients. Closing a factory closes the clients it still
+tracks; Spring closes a managed factory on application context shutdown.
+
+With the BYOK starter's role resolution, the platform closes cached credential services on shutdown
+and closes an unused service if another request already cached one for the same key and model.
+Cache eviction only removes the cached reference — a caller can still use an evicted service,
+sender, or streamer that holds the chat model. Once the chat model is eligible for garbage
+collection, a cleaner can close its clients; this automatic cleanup can happen later.
+
+### OpenAI-compatible
+
+OpenAI-compatible BYOK chat and embedding services own the SDK clients created for them. Validation
+uses the same client pair as the returned service and releases it if validation fails. Programmatic
+callers can close the returned service through `AutoCloseable` after all work using its model is
+finished, including calls from service copies, senders, and streams that have yet to complete or be
+cancelled.
+
+The BYOK starter closes unused duplicate builds and closes cached credential services on shutdown.
+Cache eviction drops the cached reference so an evicted model can still serve callers holding it;
+automatic cleanup can occur later, when the model becomes unreachable.
+
 ## InvalidApiKeyException (BYOK)
 
 `InvalidApiKeyException` (in `com.embabel.common.byok`) is the only type a caller needs to catch.
@@ -188,4 +244,4 @@ after you know which provider responded. `detectProvider` tries several provider
 `InvalidApiKeyException` when all fail — that exception has no status code and no cause; to get each
 provider's status code, call `buildValidated()` on each factory yourself.
 
-*Source: Embabel Agent v1.5.4 documentation — `references/customizing`*
+*Source: Embabel Agent v1.5.5 documentation — `references/customizing`*

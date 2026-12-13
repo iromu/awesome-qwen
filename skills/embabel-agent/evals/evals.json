@@ -294,6 +294,51 @@
       ],
       "prompt": "I don't want to pay for a dedicated decision model - can I just use an existing chat model in my Embabel app to do classification and proposition assessment? How do I wire that up and what are the caveats?",
       "query": "I don't want to pay for a dedicated decision model - can I just use an existing chat model in my Embabel app to do classification and proposition assessment? How do I wire that up and what are the caveats?"
+    },
+    {
+      "id": 21,
+      "prompt": "My Embabel agent has a deleteInvoice tool that permanently deletes data. I want the user to explicitly confirm before the tool actually runs, and I want the LLM in the loop to collect that confirmation during the conversation. How do I wire this up?",
+      "query": "My Embabel agent has a deleteInvoice tool that permanently deletes data. I want the user to explicitly confirm before the tool actually runs, and I want the LLM in the loop to collect that confirmation during the conversation. How do I wire this up?",
+      "expected_output": "A ConfirmationGuardedTool wrapping the side-effecting tool (Java ConfirmationGuardedTool.of(...) or Kotlin withLlmConfirmation), with both the guard and its verdict tool confirm_delete_invoice passed to the prompt runner via guard.tools(). The answer explains the ASK_VIA_LLM flow (proposal recorded, LLM asks the user and calls the verdict tool with accepted=true/false, delegate runs only on acceptance with the stored arguments), the single-use confirmation and canonicalised-argument comparison, and offers ConfirmationMode.PAUSE_PROCESS (AwaitableResponseException with ToolCallConfirmationRequest, process WAITING, resolved via onResponse) for shell/form UIs. Customisation via ConfirmationGuardOptions (confirmation note, verdict tool prefix) is a bonus.",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "The output wraps the tool with ConfirmationGuardedTool (or the Kotlin withLlmConfirmation extension)",
+        "The output passes both the guard and its verdict tool to the prompt runner (guard.tools()) and names the verdict tool confirm_delete_invoice (or the confirm_<toolName> pattern)",
+        "The output explains the ASK_VIA_LLM flow: the LLM asks the user and records the answer via the verdict tool; the delegate runs only on acceptance, with the stored arguments",
+        "The output mentions single-use confirmations or canonicalised argument comparison (arguments the user did not see are never executed)",
+        "The output mentions ConfirmationMode.PAUSE_PROCESS as the alternative for shell/form UIs (AwaitableResponseException / ToolCallConfirmationRequest / WAITING state)"
+      ]
+    },
+    {
+      "id": 22,
+      "prompt": "I run Claude and GPT-6 models through Embabel roles. I want one setting per role that controls how hard the reasoning models think, instead of setting it per call. How do I configure reasoning effort, and what does each provider actually receive?",
+      "query": "I run Claude and GPT-6 models through Embabel roles. I want one setting per role that controls how hard the reasoning models think, instead of setting it per call. How do I configure reasoning effort, and what does each provider actually receive?",
+      "expected_output": "LlmOptions.withReasoningEffort(ReasoningEffort.X) with levels NONE/LOW/MEDIUM/HIGH/XHIGH/MAX, set per role via embabel.models.roles.<role>.<provider>.reasoning-effort (e.g. .anthropic.reasoning-effort=low). Provider behaviour: OpenAI gets reasoning.effort on the Responses API (reasoning_effort on Chat Completions only for OpenAI's own endpoint and opted-in providers; withOpenAiReasoningEffort takes precedence); Anthropic gets output_config.effort for LOW-MAX, taking precedence over a Thinking.withTokenBudget mapping, with NONE disabling thinking only on models declaring thinking.can_be_disabled; Google GenAI maps LOW/MEDIUM/HIGH to thinkingLevel (budget+level conflict, NONE/XHIGH/MAX throw UnsupportedOperationException, Gemini 2.5 unsupported); others ignore it. A caller's own thinking choice always beats the role's effort.",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "The output uses LlmOptions.withReasoningEffort with ReasoningEffort levels (NONE/LOW/MEDIUM/HIGH/XHIGH/MAX)",
+        "The output shows per-role configuration such as embabel.models.roles.<role>.<provider>.reasoning-effort",
+        "The output states Anthropic receives output_config.effort (and that the caller's own effort/thinking choice takes precedence over the role's)",
+        "The output states OpenAI receives reasoning.effort (Responses API) or reasoning_effort (Chat Completions, own endpoint/opt-in providers)",
+        "The output mentions Google GenAI thinkingLevel mapping or its limits (NONE/XHIGH/MAX unsupported, Gemini 2.5 not supported)"
+      ]
+    },
+    {
+      "id": 23,
+      "prompt": "My Embabel agents call each other over A2A in multi-agent chains, and I want every agent in one conversation tied to the same session for observability. How does Embabel handle session identity across A2A calls, and how is it different from distributed tracing?",
+      "query": "My Embabel agents call each other over A2A in multi-agent chains, and I want every agent in one conversation tied to the same session for observability. How does Embabel handle session identity across A2A calls, and how is it different from distributed tracing?",
+      "expected_output": "Every A2A message carries a contextId identifying the conversation session; Embabel propagates it automatically — an inbound contextId is injected into outbound messages when an agent calls another agent via EmbbabelA2AClient, with no business code. It is recorded as the a2a.context_id span tag on a2a.message.send/a2a.message.stream/a2a.client.send observations, held in a JVM-local per-thread store (Micrometer ThreadLocalAccessor), never in HTTP headers or baggage, and it travels to worker threads (parallel actions, parallelMap). An agent-set contextId replaces the inbound one (logged at INFO). Distinct from distributed tracing: W3C traceparent is sent by the a2aRestClient bean when a tracing bridge (e.g. micrometer-tracing-bridge-otel) is present, connecting spans in the tracing backend; contextId is an application-level session id in the message body. A2A server task retention (embabel.agent.platform.a2a.server.task-retention, default 1h) keeps finished tasks available for tasks/get and tasks/resubscribe.",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "The output explains contextId propagation: the inbound contextId is injected into outbound A2A messages automatically, no business code required",
+        "The output mentions the a2a.context_id span tag or the a2a.message.send/a2a.client.send observations",
+        "The output states the contextId is JVM-local/thread-local (ThreadLocalAccessor) and never placed in HTTP headers or baggage",
+        "The output distinguishes contextId from W3C traceparent distributed tracing (a2aRestClient sends traceparent when a tracing bridge is present)",
+        "The output mentions A2A configuration such as task retention (embabel.agent.platform.a2a.server.task-retention) or client timeouts"
+      ]
     }
   ]
 }

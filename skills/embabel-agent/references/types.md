@@ -210,4 +210,4 @@ var answer = context.ai()
 
 ---
 
-*Source: Embabel Agent v1.5.4 documentation — `references/types`*
+*Source: Embabel Agent v1.5.5 documentation — `references/types`*

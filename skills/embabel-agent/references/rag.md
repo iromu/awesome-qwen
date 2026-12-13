@@ -109,6 +109,7 @@ Embabel uses a hierarchical content model beyond flat chunks:
   - `Chunk` — text, parentId, embedding (primary vector-search unit)
   - `NamedEntity` — domain entity contract (Person, Product, etc.)
 - **`Chunk`** has `text`, a `parentId` linking to its source section, and metadata — it can compute `pathFromRoot`, enabling "zoom out" to parent sections and expansion to adjacent chunks
+- **`Chunk` also has a `uri` (v1.5.5)**: `metadata["url"]` if the application set it, otherwise the URL of the leaf section the chunk comes from, otherwise — for a chunk that combines several leaf sections — the URL of the section that contains them. Search results shown to the LLM include this URL, so the LLM can link to the section it quotes
 
 ## SearchOperations
 
@@ -249,6 +250,25 @@ String ingest(@Option(defaultValue = "./data/document.md") String location) {
 }
 ```
 
+### Markdown Sections and Heading IDs (v1.5.5)
+
+In Markdown, each heading starts a section. A line inside a fenced code block (` ``` ` or `~~~`)
+is part of the section's content, even when it starts with `#` — that includes a fence inside a
+list item, whether it opens on the item's line or below it, indented to the item's text.
+
+A heading can end with an id attribute, as pandoc and kramdown write it:
+
+```markdown
+## ToolishRag lifecycle {#toolishrag-lifecycle}
+```
+
+The id is removed from the section title, and the section URI is the document URI with
+`#toolishrag-lifecycle` as its fragment, replacing any fragment the document URI has. Chunks from
+that section carry it as their section URL, so a search result can link to the heading. A heading
+without an id gives a section the URI of the nearest heading above it that has one (a site that
+gives ids only to upper-level headings still links each section to the nearest heading); without
+one above it, the section has the document URI.
+
 ### Chunking Configuration
 
 ```yaml
@@ -315,4 +335,4 @@ DrivineStore drivineStore(PersistenceManager pm, EmbeddingService es, ChunkTrans
 Implement only the `SearchOperations` subinterfaces that fit your store. A vector database implements only `VectorSearch`; a full-text engine implements `TextSearch` + `RegexSearchOperations`; a full-featured store like Lucene implements all. `ToolishRag` automatically exposes only the tools your store supports — no stub implementations needed. For ingestion support, extend `ChunkingContentElementRepository`.
 ---
 
-*Source: Embabel Agent v1.5.4 documentation — `references/rag`*
+*Source: Embabel Agent v1.5.5 documentation — `references/rag`*

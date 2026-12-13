@@ -196,4 +196,4 @@ value. A record whose component names match the question names receives the valu
 `Class<T>` or `TypeReference<T>`. A Spring `Converter<DecisionResponse, T>` reads each answer with
 typed lookup and gives a value for every outcome class, including inconclusive and failed answers.
 
-*Source: Embabel Agent v1.5.4 documentation — `references/decision-specs`, `references/classification`*
+*Source: Embabel Agent v1.5.5 documentation — `references/decision-specs`, `references/classification`*
