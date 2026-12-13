@@ -1,5 +1,5 @@
 ## Description: <br>
-Build type-safe graph database clients with Drivine4j 0.0.81 for Neo4j, FalkorDB, Amazon Neptune, Memgraph and the in-process EMBABEL Cypher engine, choosing between the low-level PersistenceManager for hand-written Cypher and the high-level GraphObjectManager for annotated @NodeFragment/@GraphView models. <br>
+Build type-safe graph database clients with Drivine4j 11.0.0 for Neo4j, FalkorDB, Amazon Neptune, Memgraph, Oracle, Postgres, SQLite and the in-process EMBABEL Cypher engine, choosing between the low-level PersistenceManager for hand-written Cypher and the high-level StatelessGraphObjectManager for annotated @NodeFragment/@GraphView models with a KSP type-safe DSL. <br>
 
 This skill is ready for commercial/non-commercial use. <br>
 
@@ -9,7 +9,7 @@ This skill is ready for commercial/non-commercial use. <br>
 ### License/Terms of Use: <br>
 Apache 2.0 <br>
 ## Use Case: <br>
-Java and Kotlin developers wiring a graph-database persistence layer beneath an Embabel agent or service: wiring a DataSourceMap/ConnectionProperties, choosing between hand-written Cypher and annotation-driven graph models, mapping relationships and cascade behaviour, and provisioning HNSW vector, full-text, range and uniqueness schema against Neo4j, FalkorDB, Memgraph or Neptune. <br>
+Java and Kotlin developers wiring a graph-database persistence layer beneath an Embabel agent or service: wiring a DataSourceMap/ConnectionProperties, choosing between hand-written Cypher and annotation-driven graph models, mapping relationships and cascade behaviour, and provisioning HNSW vector, full-text, range and uniqueness schema against Neo4j, FalkorDB, Memgraph, Neptune, Oracle, Postgres or SQLite. <br>
 
 ### Deployment Geography for Use: <br>
 Global <br>
@@ -25,11 +25,13 @@ Risk: Review before execution as proposals could introduce incorrect or misleadi
 Mitigation: Review and scan skill before deployment. <br>
 
 ## Reference(s): <br>
-- [graph-object-manager.md](references/graph-object-manager.md) <br>
-- [multi-db.md](references/multi-db.md) <br>
 - [persistence-manager.md](references/persistence-manager.md) <br>
+- [object-manager.md](references/object-manager.md) <br>
 - [schema-and-search.md](references/schema-and-search.md) <br>
-- [liberation-data/drivine4j (upstream source of record, main @ 55249b4)](https://github.com/liberation-data/drivine4j) <br>
+- [multi-db.md](references/multi-db.md) <br>
+- [java-and-codegen.md](references/java-and-codegen.md) <br>
+- [testing-and-tools.md](references/testing-and-tools.md) <br>
+- [liberation-data/drivine4j (upstream source of record, tag v11.0.0 @ 02d495a)](https://github.com/liberation-data/drivine4j) <br>
 
 
 ## Skill Output: <br>
@@ -39,12 +41,12 @@ Mitigation: Review and scan skill before deployment. <br>
 **Other Properties Related to Output:** [None] <br>
 
 ## Evaluation Tasks: <br>
-Validated against 12 internal eval cases in `evals/evals.json` (10 positive-trigger and 2 negative-trigger cases, each with an expected-output description and per-case assertions on the pinned version coordinate, the PersistenceManager vs GraphObjectManager choice, cascade/NullPolicy semantics and the exact query method names), plus 9 automated validator checks (schema/repository governance, semantic version, license, code risk, secrets, dead links/dependencies, Unicode, quality and script lint). <br>
+Validated against 12 internal eval cases in `evals/evals.json` (10 positive-trigger and 2 negative-trigger cases, each with an expected-output description and per-case assertions on the pinned 11.0.0 version coordinate, the PersistenceManager vs StatelessGraphObjectManager choice, cascade/NullPolicy and Replace/update save semantics, and the exact query method names), plus 9 automated validator checks (schema/repository governance, semantic version, license, code risk, secrets, dead links/dependencies, Unicode, quality and script lint). <br>
 
 ## Evaluation Metrics Used: <br>
 Reported benchmark dimensions: <br>
-- Correctness: Whether the answer uses the real Drivine4j 0.0.81 surface — pinned version, required ConnectionProperties.type, real annotation attributes and query method names — instead of the stale README coordinates or invented APIs. <br>
-- Discoverability: Whether the skill fires on graph-client work (datasource wiring, graph mapping, Cypher, vector/full-text/keyset search) and stays silent on the agent-authoring, proposition and relational-persistence work its 'When NOT to Use' section routes elsewhere. <br>
+- Correctness: Whether the answer uses the real Drivine4j 11.0.0 surface — pinned version, required ConnectionProperties.type, real annotation attributes and query method names — instead of the stale README coordinates or invented APIs. <br>
+- Discoverability: Whether the skill fires on graph-client work (datasource wiring, graph mapping, Cypher, vector/full-text/keyset search) across all eight engines and stays silent on the agent-authoring, proposition and relational-persistence work its 'When NOT to Use' section routes elsewhere. <br>
 - Reliability: Whether the skill reaches the documented API consistently across repeat runs, including gating on supportsSchemaManagement and engine capability rather than assuming an engine supports an index type. <br>
 - Efficiency: Whether the graph layer is resolved through the right API and reference file without unnecessary steps or context overhead. <br>
 
@@ -65,6 +67,6 @@ Underlying evaluation signals used in this run: <br>
 | Efficiency | 90.0 | — | — |
 
 ## Skill Version(s): <br>
-0.0.81 (source: frontmatter) <br>
+11.0.0 (source: frontmatter) <br>
 
 

@@ -3,7 +3,7 @@
 **Status:** ✅ PASSED
 **Profile:** external
 **Policy digest:** `sha256:1caeb0bf9c2e044705f32fcdbd773fea4d835d895b4e0ab20d1aaa5e28acd660`
-**Generated:** October 11, 2026 at 08:31 PM UTC
+**Generated:** December 13, 2026 at 03:40 PM UTC
 
 ## Summary
 
@@ -13,7 +13,7 @@
 | ✅ Passed | 9 |
 | ❌ Failed | 0 |
 | ⚠️ Incomplete | 0 |
-| Total Issues | 9 (2 medium) |
+| Total Issues | 11 (4 medium) |
 
 ## Quality Score
 
@@ -28,20 +28,41 @@
 
 - [OK] **manifest_exists**: Found skill manifest: SKILL.md
 - [OK] **frontmatter_valid**: Valid frontmatter for skill 'embabel-drivine4j'
-- [OK] **folder_hierarchy**: Valid general skill structure: skills/embabel-drivine4j/
 - [OK] **naming_convention**: Folder name 'embabel-drivine4j' follows kebab-case convention
-- [OK] **line_count**: SKILL.md within line limit (398/500)
+- [OK] **line_count**: SKILL.md within line limit (390/500)
 - [OK] **body_heading**: Body contains a top-level heading
 - [OK] **body_recommended_section**: Found recommended section: '## Instructions' (or '## Usage')
-- [OK] **body_recommended_section**: Found recommended section: '## Examples'
 - [OK] **optional_files**: Found optional supporting files: evals, references
 - [OK] **name_consistency**: Directory name matches frontmatter: 'embabel-drivine4j'
 - [OK] **author_format**: Valid author format: Iván Rodríguez Murillo <wantez@gmail.com>
 
+**Non-blocking findings: 2**
+
+| Severity | Issue | Location |
+|----------|-------|----------|
+| [MED] MEDIUM | Skill not in standard location (skills/ or team-skills/) | <code>embabel-drivine4j</code> |
+| [MED] MEDIUM | Missing recommended section: '## Examples' | <code>embabel-drivine4j/SKILL.md</code> |
+
+<details>
+<summary>View Details</summary>
+
+**1. Skill not in standard location (skills/ or team-skills/)**
+- File: `embabel-drivine4j`
+- Check: `folder_hierarchy`
+- Fix: Move skill to skills/<skill-name>/ or team-skills/<team>/<skill-name>/
+
+**2. Missing recommended section: '## Examples'**
+- File: `embabel-drivine4j/SKILL.md`
+- Check: `body_recommended_section`
+- Fix: Consider adding a '## Examples' section. If examples are already inline under instructions, this can be skipped.
+
+</details>
+
+
 ### ✅ Semantic Version Validation
 *Validate optional metadata.version labels and require strict bumps*
 
-- [OK] **version_semver**: Valid semantic version: 0.0.81
+- [OK] **version_semver**: Valid semantic version: 11.0.0
 
 ### ✅ License Compliance
 *Validate license compliance for Skills, Rules, and Workflows*
@@ -61,15 +82,15 @@
 ### ✅ Code Integrity & Hygiene
 *Validate dead links, dependencies, and static Python test-file discovery*
 
-- [OK] **dead_links_scan**: Checking 5 markdown files for dead links
-- [OK] **dead_links**: All relative links valid in 5 markdown file(s)
+- [OK] **dead_links_scan**: Checking 7 markdown files for dead links
+- [OK] **dead_links**: All relative links valid in 7 markdown file(s)
 - [OK] **dependencies**: No dependency files found (requirements.txt, pyproject.toml)
 - [OK] **test_discovery**: No standard Python test-file candidates found; target tests were not executed and coverage was not measured. Consider adding tests.
 
 ### ✅ Unicode Smuggling Detection
 *Detect invisible Unicode characters and ASCII smuggling*
 
-- [OK] **unicode_scan**: No invisible Unicode characters detected in 5 file(s)
+- [OK] **unicode_scan**: No invisible Unicode characters detected in 7 file(s)
 
 ### ✅ A QUALITY
 *Skill quality scoring across Correctness (35%), Discoverability (25%), Reliability (25%), and Efficiency (15%)*
@@ -90,12 +111,12 @@
 | Severity | Issue | Location |
 |----------|-------|----------|
 | [MED] MEDIUM | SKILL_SPEC recommended field missing: 'version' | <code>embabel-drivine4j/SKILL.md</code> |
-| [LOW] LOW | Description very long (871 chars, recommend 50-150) | <code>embabel-drivine4j/SKILL.md</code> |
+| [LOW] LOW | Description very long (937 chars, recommend 50-150) | <code>embabel-drivine4j/SKILL.md</code> |
 | [LOW] LOW | Broad description without negative triggers may cause over-triggering | <code>embabel-drivine4j/SKILL.md</code> |
 | [LOW] LOW | No '## Purpose' section | <code>embabel-drivine4j/SKILL.md</code> |
 | [LOW] LOW | No limitations documented | <code>embabel-drivine4j/SKILL.md</code> |
 | [LOW] LOW | No troubleshooting section documented | <code>embabel-drivine4j/SKILL.md</code> |
-| [MED] MEDIUM | Deeply nested references in graph-object-manager.md | <code>embabel-drivine4j/SKILL.md</code> |
+| [MED] MEDIUM | Deeply nested references in schema-and-search.md | <code>embabel-drivine4j/SKILL.md</code> |
 
 <details>
 <summary>View Details</summary>
@@ -105,7 +126,7 @@
 - Check: `quality_correctness`
 - Fix: Add 'version' to frontmatter — Semantic version (e.g., "1.0.0")
 
-**2. Description very long (871 chars, recommend 50-150)**
+**2. Description very long (937 chars, recommend 50-150)**
 - File: `embabel-drivine4j/SKILL.md`
 - Check: `quality_discoverability`
 - Fix: Keep descriptions concise for progressive disclosure
@@ -130,7 +151,7 @@
 - Check: `quality_reliability`
 - Fix: Add '## Troubleshooting' with Error/Cause/Solution patterns
 
-**7. Deeply nested references in graph-object-manager.md**
+**7. Deeply nested references in schema-and-search.md**
 - File: `embabel-drivine4j/SKILL.md`
 - Check: `quality_efficiency`
 - Fix: Keep references one level deep from SKILL.md
