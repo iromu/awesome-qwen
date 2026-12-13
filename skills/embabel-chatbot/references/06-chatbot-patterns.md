@@ -1,6 +1,6 @@
 # Chatbot Building Patterns
 
-Source: [embabel/embabel-agent → reference/chatbots/page.adoc](https://github.com/embabel/embabel-agent/blob/main/embabel-agent-docs/src/main/asciidoc/reference/chatbots/page.adoc) — this file was originally distilled from a `springrod-blog/09-agentic-rag-chatbot.md` write-up that is **not present in the repository**, so its code has been rebuilt against the shipped docs and the source tree; see the correction note under *Complete Chatbot Example*.
+Source: [embabel/embabel-agent → reference/chatbots/page.adoc](https://github.com/embabel/embabel-agent/blob/main/embabel-agent-docs/src/main/asciidoc/reference/chatbots/page.adoc), re-verified against tag `v1.5.5` — this file was originally distilled from a `springrod-blog/09-agentic-rag-chatbot.md` write-up that is **not present in the repository**, so its code has been rebuilt against the shipped docs and the source tree; see the correction note under *Complete Chatbot Example*.
 
 ## Complete Chatbot Example
 
@@ -111,6 +111,44 @@ To pre-process around an LLM call, use an `@Action` on the chatbot component or 
 (`com.embabel.chat.support`) — there is **no `ChatExtension` interface** and no
 `implements ChatExtension` seam to override.
 
+## Dynamic Action Costs with `@Cost`
+
+Utility AI picks the highest-value action per message; `@Cost` methods compute that value from the
+current blackboard state (documented `page.adoc` "Dynamic Cost Methods"):
+
+```kotlin
+@Cost                                          // <1>
+fun dynamic(bb: Blackboard): Double =          // <2>
+    if (bb.objects.size > 5) 100.0 else 10.0   // <3>
+
+@Action(canRerun = true,
+        trigger = UserMessage::class,
+        costMethod = "dynamic")                // <4>
+fun respond(conversation: Conversation, context: ActionContext) {
+    // ...
+}
+```
+
+<1> `@Cost` (`com.embabel.agent.api.annotation`) marks a cost calculation method.
+<2> It receives the `Blackboard` to inspect current state.
+<3> Lower costs mean higher priority.
+<4> `costMethod` links the action to its cost calculation.
+
+## Resilient Responses with `respond`
+
+Never leave the user without a reply: the `respond` method on the `Rendering` chain wraps
+`respondWithSystemPrompt` with error handling, so an LLM or infrastructure failure still returns an
+`AssistantMessage` instead of propagating an exception:
+
+```kotlin
+val assistantMessage = context.ai()
+    .rendering("ragbot")
+    .respond(conversation, model) { error ->
+        logger.error("Failed to generate response", error)
+        AssistantMessage("Sorry, something went wrong. Please try again.")
+    }
+```
+
 ## ragbot.jinja Prompt Template
 
 The default RAG chatbot prompt template (ragbot.jinja):
@@ -148,15 +186,22 @@ Metadata: {{ source.metadata }}
 
 ## Guardrails
 
-There is **no `Guardrail` type, no `Guardrails.builder()`, and no `guardrails:` configuration block** —
-the prompt-injection / jailbreak / content-moderation guard trio shown in earlier revisions of this file
-was invented, along with the `blockResponse:` keys. Guard-rail behaviour in Embabel is applied on the
-LLM-call path rather than declared on a chatbot: the source tree carries
-`ChatClientLlmOperationsGuardRailTest` and
-`StreamingChatClientOperationsGuardRailTest` under `embabel-agent-api/src/test`, so the seam is the
-`ChatClientLlmOperations` / streaming operations layer configured through the agent platform. Do not
-present guardrails as a chatbot builder option; if you need them, read those two tests and the
-`spi.support` classes they exercise before writing any code.
+There is **no `Guardrails` factory, no `Guardrail.custom(...)`, no `ChatbotBuilder.guardrails(...)`
+and no `guardrails:` configuration block** — the prompt-injection / jailbreak / content-moderation
+guard trio shown in earlier revisions of this file was invented, along with the `blockResponse:`
+keys. Guard-rail behaviour in Embabel is applied on the LLM-call path, not declared on a chatbot.
+The attested surface (v1.5.5) is three layers:
+
+1. **Jinja prompt elements** — `elements/guardrails.jinja` included first by `ragbot.jinja`
+   (steering, not enforcement);
+2. **The `GuardRail` validation SPI** — `UserInputGuardRail` / `AssistantMessageGuardRail`
+   (`com.embabel.agent.api.validation.guardrails`), wired per call with `.withGuardRails(...)` on
+   the `context.ai()` chain or globally via `embabel.agent.guardrails.*` properties; a `CRITICAL`
+   violation throws `GuardRailViolationException` before the LLM call;
+3. **`ConfirmationGuardedTool`** (`com.embabel.agent.api.tool.hitl`) — human-in-the-loop
+   confirmation wrapping for destructive tools.
+
+Full detail and worked examples in [04-guardrails.md](./04-guardrails.md).
 
 ## Tool Calling
 

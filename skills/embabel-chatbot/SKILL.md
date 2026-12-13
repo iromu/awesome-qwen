@@ -1,15 +1,15 @@
 ---
 name: embabel-chatbot
 description: >-
-  Build agentic chatbots with tool-based RAG on the JVM using Embabel. Use when building a conversational agent backed by a long-lived AgentProcess, exposing a Chatbot bean and ChatSession, handling UserMessage/AssistantMessage via @Action(trigger = UserMessage::class), persisting conversations with embabel-chat-store (ConversationStoreType.STORED, ConversationFactoryProvider, AgentProcessChatbot.utilityFromPlatform), or wiring agentic RAG with ToolishRag, SearchOperations, VectorSearch/TextSearch, PropertyFilter/EntityFilter metadata+entity filters, LuceneSearchOperations, TikaHierarchicalContentReader ingestion, AddTitlesChunkTransformer chunking, or persona/objective Jinja prompts (ragbot.jinja). Trigger on: embabel chatbot, embabel rag, ragbot, chatbot with retrieval, ChatSession, conversation store, toolish rag. Do NOT use for the core @Agent/@Action planner framework, MCP publishing, or provider config (see the embabel-agent skill).
+  Build agentic chatbots with tool-based RAG on the JVM using Embabel. Use when building a conversational agent backed by a long-lived AgentProcess, exposing a Chatbot bean and ChatSession, handling UserMessage/AssistantMessage via @Action(trigger = UserMessage::class), persisting conversations with embabel-chat-store (ConversationStoreType.STORED, ConversationFactoryProvider, AgentProcessChatbot.utilityFromPlatform), or wiring agentic RAG with ToolishRag, SearchOperations, VectorSearch/TextSearch, PropertyFilter/EntityFilter metadata+entity filters, LuceneSearchOperations, TikaHierarchicalContentReader ingestion, AddTitlesChunkTransformer chunking, or persona/objective Jinja prompts (ragbot.jinja). Trigger on: embabel chatbot, embabel rag, ragbot, chatbot with retrieval, ChatSession, conversation store, toolish rag, durable assets, reasoning effort. Do NOT use for the core @Agent/@Action planner framework, MCP publishing, or provider config (see the embabel-agent skill).
 metadata:
   author: "Iván Rodríguez Murillo <wantez@gmail.com>"
-  version: 1.5.1
+  version: 1.5.5
   category: framework
   tags: [embabel, chatbot, rag, kotlin, java, spring]
 ---
 
-# Embabel Chatbot Skill (v1.5.1)
+# Embabel Chatbot Skill (v1.5.5)
 
 Build agentic, RAG-grounded chatbots with the [Embabel](https://github.com/embabel/embabel-agent) framework.
 
@@ -156,8 +156,10 @@ session.onUserMessage(UserMessage("What does the document say about taxes?"))
 | Full interface surface, message/asset model | `Chatbot`/`ChatSession`/`Conversation`, assets | [01-chatbot-api.md](references/01-chatbot-api.md) |
 | Persistent conversations across restarts | `embabel-chat-store`, `ConversationStoreType.STORED` | [02-conversation-store.md](references/02-conversation-store.md) |
 | Agentic RAG, filters, chunking, stores | `ToolishRag`, `PropertyFilter`/`EntityFilter`, Tika | [03-rag-architecture.md](references/03-rag-architecture.md) |
+| Guardrails, input/output validation, HITL confirmation | `UserInputGuardRail`, `ConfirmationGuardedTool`, `guardrails.jinja` | [04-guardrails.md](references/04-guardrails.md) |
+| Reasoning effort / thinking control | `LlmOptions.withReasoningEffort`, `Thinking` | [05-reasoning.md](references/05-reasoning.md) |
 | Utility costs, resilient replies, Jinja personas | `@Cost`, `respond(...)`, `ragbot.jinja` | [06-chatbot-patterns.md](references/06-chatbot-patterns.md) |
-| Structured replies via assets | `AssistantMessage(assets=…)`, `AssetTracker` | [07-structured-output.md](references/07-structured-output.md) |
+| Assets: replies, uploads, durable content | `AssistantMessage(assets=…)`, `AssetStore`, `DurableAsset` | [07-structured-output.md](references/07-structured-output.md) |
 | End-to-end, step by step | Full copy-paste examples | [08-quickstart.md](references/08-quickstart.md) |
 
 ## Examples
@@ -184,6 +186,12 @@ session.onUserMessage(UserMessage("What does the document say about taxes?"))
   `"address.city"` will not match.
 - **Eager search on a non-vector store.** `withEagerSearchAbout(...)` throws
   `UnsupportedOperationException` at configuration time if the store does not implement `VectorSearch`.
+- **Assuming tracked assets survive a restart.** Tracking an asset does not make its content
+  durable; materialize `MaterializableAsset`s through an `AssetStore`
+  (`assetTracker.addDurablyReturnedAssets(tool, store)`) — opt-in, no default store is installed.
+- **Inventing a `Guardrails` factory or `ChatOptions.thinking(...)`.** Neither exists. Guardrails
+  are Jinja elements + the `GuardRail` SPI + `ConfirmationGuardedTool`; reasoning is
+  `LlmOptions.withReasoningEffort(...)` (see references 04/05).
 
 ## Checklist
 
@@ -194,4 +202,5 @@ session.onUserMessage(UserMessage("What does the document say about taxes?"))
 - [ ] Retrieval scoped with `withMetadataFilter` / `withEntityFilter` where multi-tenant
 - [ ] Persona/objective/guardrails expressed in Jinja (`ragbot.jinja`) if needed
 - [ ] Persistence enabled via `embabel-chat-store` (`ConversationStoreType.STORED`) if needed
+- [ ] Asset content materialized via an `AssetStore` if it must outlive the process (v1.5.5)
 - [ ] Tested end-to-end with real documents and queries (see [08-quickstart.md](references/08-quickstart.md))

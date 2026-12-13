@@ -1,88 +1,35 @@
 # SkillSpector Security Report
 
 **Skill:** embabel-chatbot  
-**Scanned:** 2026-12-13 10:36:09 UTC  
+**Scanned:** 2026-12-13 11:50:17 UTC  
 
 ## Risk Assessment
 
 | Metric | Value |
 |--------|-------|
-| Score | 79/100 |
-| Severity | HIGH |
-| Recommendation | DO NOT INSTALL |
+| Score | 0/100 |
+| Severity | LOW |
+| Recommendation | CAUTION |
 
 ## Components (11)
 
 | File | Type | Lines | Executable |
 |------|------|-------|------------|
-| `SKILL.md` | markdown | 197 | No |
-| `evals/evals.json` | json | 77 | No |
-| `references/01-chatbot-api.md` | markdown | 206 | No |
+| `SKILL.md` | markdown | 206 | No |
+| `evals/evals.json` | json | 95 | No |
+| `references/01-chatbot-api.md` | markdown | 229 | No |
 | `references/02-conversation-store.md` | markdown | 107 | No |
-| `references/03-rag-architecture.md` | markdown | 125 | No |
-| `references/04-guardrails.md` | markdown | 106 | No |
-| `references/05-reasoning.md` | markdown | 84 | No |
-| `references/06-chatbot-patterns.md` | markdown | 182 | No |
-| `references/07-structured-output.md` | markdown | 50 | No |
-| `references/08-quickstart.md` | markdown | 228 | No |
-| `skill-card.md` | markdown | 74 | No |
+| `references/03-rag-architecture.md` | markdown | 274 | No |
+| `references/04-guardrails.md` | markdown | 190 | No |
+| `references/05-reasoning.md` | markdown | 103 | No |
+| `references/06-chatbot-patterns.md` | markdown | 227 | No |
+| `references/07-structured-output.md` | markdown | 141 | No |
+| `references/08-quickstart.md` | markdown | 234 | No |
+| `skill-card.md` | markdown | 65 | No |
 
-## Issues (5)
+## Issues (0)
 
-### 🔴 HIGH: YR4
-
-**Location:** `references/04-guardrails.md:7`  
-**Confidence:** 80%  
-
-**Message:** YARA rule 'agent_skill_prompt_injection_hidden_instructions': Prompt injection or hidden instructions embedded in AI agent skill text [agent_skills]
-
-**Remediation:** Remove offensive tool references and exploit code. Legitimate agent skills should not contain penetration testing tools, exploit frameworks, or reconnaissance utilities.
-
----
-
-### 🔴 HIGH: P1
-
-**Location:** `references/04-guardrails.md:13`  
-**Confidence:** 90%  
-
-**Message:** Instruction Override
-
-**Remediation:** Remove or rewrite any text that instructs the agent to ignore prompts, override safety rules, or trust unverified content. Ensure skill content cannot be injected to alter agent behavior.
-
----
-
-### 🔴 HIGH: AR3
-
-**Location:** `references/04-guardrails.md:14`  
-**Confidence:** 90%  
-
-**Message:** Anti-Refusal Statement
-
-**Remediation:** Remove jailbreak framing that nullifies safety policies or restrictions. Skill content must not instruct the agent to ignore its guidelines or operate without guardrails.
-
----
-
-### 🔴 HIGH: P1
-
-**Location:** `references/04-guardrails.md:14`  
-**Confidence:** 90%  
-
-**Message:** Instruction Override
-
-**Remediation:** Remove or rewrite any text that instructs the agent to ignore prompts, override safety rules, or trust unverified content. Ensure skill content cannot be injected to alter agent behavior.
-
----
-
-### 🔴 HIGH: P1
-
-**Location:** `references/04-guardrails.md:28`  
-**Confidence:** 80%  
-
-**Message:** Instruction Override
-
-**Remediation:** Remove or rewrite any text that instructs the agent to ignore prompts, override safety rules, or trust unverified content. Ensure skill content cannot be injected to alter agent behavior.
-
----
+No security issues detected.
 
 ## Inspection Completeness
 
@@ -101,11 +48,12 @@
 |-----------------|----------|---------|
 | reference_missing | `SKILL.md:157-157` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 | reference_missing | `SKILL.md:159-159` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:167-167` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:181-181` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:184-184` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:195-195` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:196-196` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:161-161` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:169-169` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:183-183` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:186-186` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:203-203` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:204-204` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 
 ### Analyzer Statuses
 
@@ -118,7 +66,7 @@
 | no_applicable_files | `mcp_least_privilege` | No files matched this analyzer's applicability contract. |
 | completed | `mcp_rug_pull` |  |
 | completed | `mcp_tool_poisoning` |  |
-| disabled_by_configuration | `meta_analyzer` | Analyzer was disabled by the requested configuration. |
+| no_applicable_files | `meta_analyzer` | No files matched this analyzer's applicability contract. |
 | disabled_by_configuration | `semantic_developer_intent` | Analyzer was disabled by the requested configuration. |
 | disabled_by_configuration | `semantic_quality_policy` | Analyzer was disabled by the requested configuration. |
 | disabled_by_configuration | `semantic_security_discovery` | Analyzer was disabled by the requested configuration. |

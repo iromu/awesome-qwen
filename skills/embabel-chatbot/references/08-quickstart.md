@@ -1,8 +1,9 @@
 # Chatbot Quickstart — the documented build path
 
-> **Verified against** `embabel/embabel-agent` @ `main` (source tarball, 1,733 source files) and the
-> `v1.5.1` tag. Primary sources: `embabel-agent-docs/src/main/asciidoc/reference/chatbots/page.adoc`
-> (1,087 lines) and `.../reference/rag/page.adoc`. The chatbot lives in the **`com.embabel.chat`**
+> **Verified against** the `embabel/embabel-agent` `v1.5.5` tag (source-tree listing: 4,420 paths,
+> 2,149 of them under `src/main`). Primary sources:
+> `embabel-agent-docs/src/main/asciidoc/reference/chatbots/page.adoc` (1,153 lines at v1.5.5) and
+> `.../reference/rag/page.adoc` (1,672 lines). The chatbot lives in the **`com.embabel.chat`**
 > package family of the `embabel-agent` repository — there is no standalone `embabel/embabel-chatbot`
 > repository to link to.
 
@@ -23,10 +24,11 @@ under `src/main`:
 
 | Package | Attested members |
 |---|---|
-| `com.embabel.chat` | `Chatbot`, `ChatSession`, `ChatTrigger`, `Conversation`, `Message`, `BaseMessage`, `UserMessage`, `AssistantMessage`, `SystemMessage`, `UserMessageBuilder`, `MessageRole`, `ContentPart` (+ `TextPart`, `MediaPart`, `ImagePart`, `DocumentPart`), `ToolCall`, `ToolResultMessage`, `AssistantMessageWithToolCalls`, `Asset`, `AssetTracker`, `AssetView`, `MergedAssetView`, `ConversationFactory`, `ConversationFactoryProvider`, `ConversationStoreType`, `MapConversationFactoryProvider`, `SimpleMessageFormatter`, `WindowingConversationFormatter`, `TokenBudgetConversationFormatter`, `EmptyLlmResponseException` |
+| `com.embabel.chat` | `Chatbot`, `ChatSession`, `ChatTrigger`, `Conversation`, `Message`, `BaseMessage`, `UserMessage`, `AssistantMessage`, `SystemMessage`, `UserMessageBuilder`, `MessageRole`, `ContentPart` (+ `TextPart`, `MediaPart`, `ImagePart`, `DocumentPart`), `ToolCall`, `ToolResultMessage`, `AssistantMessageWithToolCalls`, `Asset`, `AssetTracker`, `AssetView`, `MergedAssetView`, `MaterializableAsset`, `DurableAsset`, `ByteArrayMaterializableAsset`, `PathMaterializableAsset` (v1.5.5), `ConversationFactory`, `ConversationFactoryProvider`, `ConversationStoreType`, `MapConversationFactoryProvider`, `SimpleMessageFormatter`, `WindowingConversationFormatter`, `TokenBudgetConversationFormatter`, `EmptyLlmResponseException` |
+| `com.embabel.chat.spi` | `AssetStore` (v1.5.5 — durable asset content SPI) |
 | `com.embabel.chat.agent` | `AgentProcessChatbot`, `AgentProcessChatSession`, `DefaultChatAgentBuilder`, `BlackboardFormatter`, `DefaultBlackboardFormatter`, `BlackboardEntryFormatter`, `DefaultBlackboardEntryFormatter`, `ConversationStatus`, `ConversationContinues`, `ConversationOver` |
 | `com.embabel.chat.event` | `MessageEvent`, `MessageStatus` |
-| `com.embabel.chat.support` | `InMemoryConversation`, `InMemoryConversationFactory`, `InMemoryAssetTracker`, `EventPublishingConversation`, `AssetAddingTool` |
+| `com.embabel.chat.support` | `InMemoryConversation`, `InMemoryConversationFactory`, `InMemoryAssetTracker`, `EventPublishingConversation`, `AssetAddingTool`, `FileSystemAssetStore` (v1.5.5) |
 | `com.embabel.chat.support.console` | `ChatConsole`, `ConsoleOutputChannel` |
 | `com.embabel.agent.rag.tools` | `ToolishRag` (`rag/tools/ToolishRag.kt`), `RagOptions`, `RagServiceReference` |
 | `com.embabel.agent.rag.service` | `RagService`, `RagRequest`, `RagResponse`, `RagHint`, `RagResponseEnhancer`, `FacetedRagService`, `NavigableRagService` |
@@ -226,3 +228,7 @@ the platform is configured with, not from a `PromptTemplate` object you build. S
 8. **Copying the `@Agent`/`@State` surface from the agent skill.** Those annotations belong to
    embabel-agent; the chatbot side is `@EmbabelComponent` + `@Action` (see
    [06-chatbot-patterns.md](./06-chatbot-patterns.md)).
+9. **Assuming tracked assets survive a restart.** Tracking an asset does not make its content
+   durable; materialize `MaterializableAsset`s through an `AssetStore`
+   (`addDurablyReturnedAssets(tool, assetStore)`) — opt-in, no default store (see
+   [07-structured-output.md](./07-structured-output.md)).

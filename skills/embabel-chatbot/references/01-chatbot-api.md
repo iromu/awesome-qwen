@@ -1,8 +1,8 @@
 # Chatbot API Reference
 
 Source: Embabel docs `reference/chatbots/page.adoc` and `reference/rag/page.adoc`
-(`embabel/embabel-agent` → `embabel-agent-docs/src/main/asciidoc/`, tag `v1.5.1`;
-docs site: https://docs.embabel.com/embabel-agent/guide/1.5.1/).
+(`embabel/embabel-agent` → `embabel-agent-docs/src/main/asciidoc/`, tag `v1.5.5`;
+docs site: https://docs.embabel.com/embabel-agent/guide/1.5.5/).
 
 > **No `ChatbotBuilder` / `ChatClient` / `ChatMemory` / `ChatOptions` / `ChatExtension` /
 > `ChatActions` builder API exists in Embabel.** Those are LangChain4j idioms. The real surface is
@@ -17,7 +17,10 @@ docs site: https://docs.embabel.com/embabel-agent/guide/1.5.1/).
 | `ChatSession` | `com.embabel.chat` | `ChatSession.kt:28` |
 | `Conversation` | `com.embabel.chat` | `Conversation.kt:28` — `: StableIdentified, HasInfoString, AssetView` |
 | `UserMessage`, `AssistantMessage`, `SystemMessage`, `Message`, `MessageRole` | `com.embabel.chat` | top-level in `Message.kt` |
-| `AssetTracker`, `Asset`, `AssetView` | `com.embabel.chat` | `AssetTracker.kt` |
+| `AssetTracker`, `Asset`, `AssetView` | `com.embabel.chat` | `AssetTracker.kt`; `AssetView` is implemented by `Conversation`, `AssistantMessage` and — v1.5.5 — `UserMessage` |
+| `MaterializableAsset`, `DurableAsset`, `ByteArrayMaterializableAsset`, `PathMaterializableAsset` | `com.embabel.chat` | `DurableAsset.kt` — durable asset content (see 07) |
+| `AssetStore` | `com.embabel.chat.spi` | SPI: `store` / `open` / `delete` durable content (v1.5.5) |
+| `FileSystemAssetStore` | `com.embabel.chat.support` | built-in durable store rooted at a `Path` (v1.5.5) |
 | `ConversationFactory`, `ConversationFactoryProvider`, `ConversationStoreType` | `com.embabel.chat` | see 02-conversation-store.md |
 | `InMemoryConversationFactory` | `com.embabel.chat.support` | `support/InMemoryConversationFactory.kt` |
 | `MessageEvent` | `com.embabel.chat.event` | status `MessageStatus.{ADDED,PERSISTED,PERSISTENCE_FAILED}` |
@@ -34,7 +37,7 @@ docs site: https://docs.embabel.com/embabel-agent/guide/1.5.1/).
   messages. The same process can respond to events beyond user input; the blackboard maintains state
   across the whole session — it is a *working context*, not merely a chat thread.
 - **Utility AI is often the best planner for chatbots.** Define several `@Action`s with costs; the
-  planner selects the highest-value one per message (see 04-chatbot-patterns.md).
+  planner selects the highest-value one per message (see 06-chatbot-patterns.md).
 - **Chatbots usually need no goal.** The process waits for messages indefinitely. Define a goal only
   for transactional conversations (e.g. completing a booking).
 
@@ -97,8 +100,9 @@ interface Conversation : StableIdentified, HasInfoString, AssetView {
 
 Message types (all in `com.embabel.chat`):
 
-- `UserMessage` — from the user (supports multimodal content)
-- `AssistantMessage` — from the chatbot (may carry assets)
+- `UserMessage` — from the user (multimodal content; **v1.5.5:** implements `AssetView`, so user
+  messages can carry inbound assets such as uploads)
+- `AssistantMessage` — from the chatbot (implements `AssetView`; may carry assets)
 - `SystemMessage` — system-level instructions
 
 ## Building a Chatbot
@@ -187,7 +191,26 @@ levels:
 
 `Conversation.assets` is a **merged view**: tracker assets first (deduplicated by id, tracker wins),
 then message assets chronologically. Assets can be surfaced to the LLM as tools via their
-`LlmReference` (see 05-structured-output.md).
+`LlmReference` (see 07-structured-output.md).
+
+### Durable content (v1.5.5)
+
+**Tracking an asset does not by itself make its content durable.** A `MaterializableAsset` returned
+by a tool can be copied to durable storage through the `AssetStore` SPI (`FileSystemAssetStore` is
+the built-in implementation):
+
+```kotlin
+val durableTool = conversation.assetTracker
+    .addDurablyReturnedAssets(
+        generatingTool,
+        FileSystemAssetStore(Path.of("/var/lib/my-application/assets")),
+    )
+```
+
+The tracker then records a `DurableAsset` — `sizeBytes`, a SHA-256 `contentHash` and an opaque
+`storageUri` — whose metadata survives conversation persistence. Durable tracking is explicitly
+opt-in: no no-op store is installed automatically. Full detail in
+[07-structured-output.md](./07-structured-output.md).
 
 ## The `context.ai()` DSL (chatbot-relevant methods)
 
@@ -201,6 +224,6 @@ All methods below are attested in the chatbots/rag chapters and the source tree:
 | `.withSystemPrompt("...")` | Inline system prompt (simple bots) |
 | `.respond(messages)` | Return an `AssistantMessage` from messages |
 | `.respondWithSystemPrompt(conversation, bindings)` | Render + respond with a template-bound system prompt |
-| `.respond(conversation, llm) { error -> … }` | Resilient variant — returns a fallback `AssistantMessage` on failure (see 04) |
+| `.respond(conversation, llm) { error -> … }` | Resilient variant — returns a fallback `AssistantMessage` on failure (see 06-chatbot-patterns.md) |
 
 `context.sendMessage(...)` (on `ActionContext`) delivers a message to the session's output channel.
