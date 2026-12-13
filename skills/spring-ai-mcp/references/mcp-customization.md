@@ -1,9 +1,14 @@
 # MCP Customization Reference
 
-## McpToolFilter
+Verified against Spring AI `v2.1.0` (sources in `mcp/common` and the MCP autoconfigure
+modules; the four specialized server customizers carry `@Deprecated(since="2.1.0",
+forRemoval=true)` in source).
+
+## McpToolFilter (legacy connections)
 
 Filter discovered MCP tools per connection. Implement `McpToolFilter` as a Spring
-component to control which tools are registered for which clients.
+component to control which tools are registered for which clients. It is a
+`BiPredicate<McpConnectionInfo, McpSchema.Tool>`:
 
 ```java
 @Component
@@ -18,8 +23,8 @@ public class CustomMcpToolFilter implements McpToolFilter {
 ```
 
 The filter is invoked by `SyncMcpToolCallbackProvider` and
-`AsyncMcpToolCallbackProvider` during tool registration. It receives both the
-connection context and the tool definition, enabling context-aware filtering.
+`AsyncMcpToolCallbackProvider` during tool registration. Only **one** `McpToolFilter`
+bean should be defined; combine several criteria into one composite filter.
 
 ### Example: Block Admin Tools for Non-Authenticated Clients
 
@@ -29,63 +34,86 @@ public class AdminToolFilter implements McpToolFilter {
 
     @Override
     public boolean test(McpConnectionInfo connectionInfo, McpSchema.Tool tool) {
-        // If the client doesn't support tools (e.g., it's a resource-only client),
-        // or if the tool is admin-related, block it
-        if (!connectionInfo.initializeResult().capabilities().tools()) {
-            return false;
+        if (tool.name().startsWith("admin-")) {
+            return connectionInfo.clientCapabilities() != null
+                && connectionInfo.clientCapabilities().tools() != null;
         }
-        return !tool.name().startsWith("admin-");
+        return true;
     }
 }
 ```
 
-## McpConnectionInfo
+## McpConnectionInfo (legacy) / McpModernConnectionInfo (modern)
 
-A record that provides context about an MCP connection. Used by tool filters,
-name prefix generators, and customizers.
+`McpConnectionInfo` is a record with exactly **three** components (do not invent the
+others — `connectionName`, `serverInfo` and `serverCapabilities` do not exist):
 
 ```java
 public record McpConnectionInfo(
-    String connectionName,
-    McpSchema.ClientInfo clientInfo,
-    McpSchema.ServerInfo serverInfo,
-    McpSchema.Capabilities clientCapabilities,
-    McpSchema.Capabilities serverCapabilities,
-    InitializeResult initializeResult
-) {}
+    McpSchema.ClientCapabilities clientCapabilities,
+    McpSchema.Implementation clientInfo,
+    @Nullable McpSchema.InitializeResult initializeResult) {}
 ```
-
-### Key Fields
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `connectionName` | `String` | The connection name from configuration (e.g., `weather-server`) |
-| `clientInfo` | `McpSchema.ClientInfo` | Client name and version |
-| `serverInfo` | `McpSchema.ServerInfo` | Server name and version |
-| `clientCapabilities` | `McpSchema.Capabilities` | Client's declared capabilities |
-| `serverCapabilities` | `McpSchema.Capabilities` | Server's declared capabilities |
-| `initializeResult` | `InitializeResult` | Full initialization result from the connection |
+| `clientCapabilities` | `McpSchema.ClientCapabilities` | The client's declared capabilities |
+| `clientInfo` | `McpSchema.Implementation` | Client name and version |
+| `initializeResult` | `McpSchema.InitializeResult` (nullable) | The initialization result from the server |
 
-## McpToolNamePrefixGenerator
+Modern connections have no initialize result; their filter/predicate receives
+`McpModernConnectionInfo`, a record of `(String name, Implementation clientInfo)` —
+`name` is the connection name from configuration.
 
-Control how MCP tool names are prefixed when registered as Spring AI tools.
-By default, tools are registered with their raw MCP names. Implement this
-interface to add prefixes (e.g., server name) for disambiguation.
+## McpToolNamePrefixGenerator (legacy)
+
+Control how MCP tool names are prefixed when registered as Spring AI tools. Without a
+custom bean the starter uses `DefaultMcpToolNamePrefixGenerator`, which keeps tool names
+unique across connections. A custom bean replaces it:
 
 ```java
 @Component
 public class CustomPrefixGenerator implements McpToolNamePrefixGenerator {
     @Override
     public String prefixedToolName(McpConnectionInfo info, McpSchema.Tool tool) {
-        return info.initializeResult().serverInfo().name() + "_" + tool.name();
+        return info.clientInfo().name() + "_" + tool.name();
     }
 }
 ```
 
-## McpToolsChangedEvent
+`McpToolNamePrefixGenerator.noPrefix()` returns the identity generator.
 
-Spring event published when tools change on an MCP connection. Listen for this
-event to react to tool list changes:
+## Modern Tool Filtering and Naming (new in 2.1.0)
+
+Modern connections use separate types — `McpToolFilter` / `McpToolNamePrefixGenerator`
+take legacy types and **do not apply** to modern connections:
+
+- `McpModernToolFilter` — `BiPredicate<McpModernConnectionInfo, Tool>` deciding which
+  tools of the modern connections are exposed. `McpModernToolFilter.acceptAll()` exposes
+  everything. **If a `McpToolFilter` bean exists and the application has a modern
+  connection, a `McpModernToolFilter` bean is required or startup fails.**
+- `McpModernToolNamePrefixGenerator` — names modern tools `<connection>_<tool>` by
+  default (`connectionPrefix()`; characters outside tool names are removed, hyphens
+  become underscores; names over `MAX_TOOL_NAME_LENGTH` (64) keep their beginning and
+  end in eight derived characters). `noPrefix()` drops the prefix. A custom legacy
+  `McpToolNamePrefixGenerator` without a modern counterpart logs a warning and the
+  modern tools keep their default names.
+
+Define a **single** bean of each modern type; several beans fail startup unless one is
+`@Primary`. Two tools that end up with the same name across legacy and modern tools
+together fail tool resolution with an `IllegalStateException`.
+
+```java
+@Bean
+McpModernToolFilter modernToolFilter() {
+    return (connection, tool) ->
+        !(connection.name().equals("tickets") && tool.name().startsWith("admin_"));
+}
+```
+
+## McpToolsChangedEvent (legacy connections only)
+
+Spring event published when tools change on a legacy MCP connection:
 
 ```java
 @Component
@@ -99,82 +127,105 @@ public class ToolChangeHandler {
 }
 ```
 
+`getConnectionName()` and `getTools()` are the only accessors. The event — and
+`invalidateCache()` of the tool callback provider — applies to **legacy clients only**;
+modern connection listings are dropped by the listen stream instead (see below).
+
 ## Server Customizers
 
-Customize server behavior programmatically with customizer interfaces.
-
-### McpSyncServerCustomizer
-
-Customize synchronous server configurations:
+Since **2.1.0** the single server-side interface is:
 
 ```java
-@Component
-public class CustomSyncServerCustomizer implements McpSyncServerCustomizer {
-    @Override
-    public void customize(McpServer.SyncSpecification spec) {
-        spec.requestTimeout(Duration.ofSeconds(30));
-        spec.instructions("Custom server instructions for clients");
-    }
+@FunctionalInterface
+public interface McpServerCustomizer<B> {
+    void customize(B builder);
 }
 ```
 
-### McpAsyncServerCustomizer
+The specialized interfaces `McpSyncServerCustomizer`, `McpAsyncServerCustomizer`,
+`McpStatelessSyncServerCustomizer` and `McpStatelessAsyncServerCustomizer` are
+**`@Deprecated(since="2.1.0", forRemoval=true)`**; each now simply extends
+`McpServerCustomizer` with its specification type, so existing beans keep matching but
+new code should use the generic interface. All matching customizer beans are applied,
+ordered by `@Order` / `Ordered`. The type argument must match **exactly** —
+`SyncSpecification<?>` rather than a subtype — otherwise the customizer is not applied:
 
-Customize asynchronous server configurations:
+| Component | Customizer type argument |
+|-----------|--------------------------|
+| Sync server | `McpServer.SyncSpecification<?>` |
+| Async server | `McpServer.AsyncSpecification<?>` |
+| Stateless sync server | `McpServer.StatelessSyncSpecification` |
+| Stateless async server | `McpServer.StatelessAsyncSpecification` |
+| Modern server | `io.modelcontextprotocol.modern.server.McpServer.Builder` |
+| Modern WebMVC transport | `WebMvcModernServerTransport.Builder` |
+| Modern WebFlux transport | `WebFluxMcpTransport.Builder` |
+| Streamable-HTTP WebMVC transport | `WebMvcStreamableServerTransportProvider.Builder` |
+| Streamable-HTTP WebFlux transport | `WebFluxStreamableServerTransportProvider.Builder` |
+| Stateless WebMVC transport | `WebMvcStatelessServerTransport.Builder` |
+| Stateless WebFlux transport | `WebFluxStatelessServerTransport.Builder` |
+| SSE WebMVC transport | `WebMvcSseServerTransportProvider.Builder` |
+| SSE WebFlux transport | `WebFluxSseServerTransportProvider.Builder` |
+
+(The specification types are nested classes of the SDK's
+`io.modelcontextprotocol.server.McpServer`; the transport builders are Spring AI's.)
 
 ```java
-@Component
-public class CustomAsyncServerCustomizer implements McpAsyncServerCustomizer {
-    @Override
-    public void customize(McpServer.AsyncSpecification spec) {
-        spec.requestTimeout(Duration.ofSeconds(30));
-    }
+@Bean
+McpServerCustomizer<McpServer.StatelessSyncSpecification> statelessCustomizer() {
+    return builder -> builder.requestTimeout(Duration.ofSeconds(30));
+}
+
+// Transport metadata (e.g. an Authorization header) via a transport customizer —
+// unlike replacing the transport bean, this keeps the values the auto-configuration
+// derives from spring.ai.mcp.server properties:
+@Bean
+McpServerCustomizer<WebMvcStreamableServerTransportProvider.Builder> transportCustomizer() {
+    return builder -> builder.contextExtractor(serverRequest -> {
+        String authorization = serverRequest.headers().firstHeader("Authorization");
+        return authorization == null ? McpTransportContext.EMPTY
+            : McpTransportContext.create(Map.of("authorization", authorization));
+    });
 }
 ```
 
-### McpStatelessSyncServerCustomizer / McpStatelessAsyncServerCustomizer
+A customizer keeps the auto-configured values (endpoint, keep-alive interval); replacing
+the transport bean wholesale loses them.
 
-Added in **2.0.2** (`org.springframework.ai.mcp.customizer`). The stateless server builders
-have their own specification types, so they are **not** reachable from the ordinary server
-customizers. `McpServerAutoConfiguration` is gated on `NonStatelessServerCondition`
-(`protocol` = `SSE` — the default when unset — or `STREAMABLE`), while
-`McpServerStatelessAutoConfiguration` is gated on `EnabledStatelessServerCondition`
-(`protocol=STATELESS`, `matchIfMissing = false`). The two never both apply, so for a
-`protocol=STATELESS` server implement the stateless variant and expect the ordinary
-`McpSyncServerCustomizer` bean to sit unused:
+### Modern-server extension points (new in 2.1.0)
 
-```java
-@Component
-public class CustomStatelessServerCustomizer implements McpStatelessSyncServerCustomizer {
-    @Override
-    public void customize(McpServer.StatelessSyncSpecification serverBuilder) {
-        serverBuilder.requestTimeout(Duration.ofSeconds(30));
-    }
-}
-```
-
-The async counterpart is `McpStatelessAsyncServerCustomizer`, taking
-`McpServer.StatelessAsyncSpecification`. Both specification types are nested classes of
-`io.modelcontextprotocol.server.McpServer` (MCP Java SDK `2.1.0`, the version Spring AI
-2.0.2 pins) and expose `requestTimeout`, `serverInfo`, `instructions`,
-`strictToolNameValidation`, `validateToolInputs`, `addToolFilter`, `capabilities`,
-`tools`/`resources`/`resourceTemplates`/`prompts`/`completions`, `jsonMapper` and
-`jsonSchemaValidator`.
-
-Unlike the stateful side — which injects a single `Optional<McpSyncServerCustomizer>` —
-the stateless autoconfiguration collects **all** beans through
-`ObjectProvider<McpStatelessSyncServerCustomizer>` and applies them via
-`orderedStream()`, so several customizers can contribute to one server and `@Order`
-controls the sequence.
+- `McpServerCustomizer<McpServer.Builder>` (modern SDK `McpServer`) — add extension
+  features or replace the request state codec; `restrictSubscriptions(...)` narrows
+  resource subscriptions per caller.
+- A `RequestStateCodec` bean replaces the HMAC codec configured from
+  `spring.ai.mcp.server.modern.request-state-secret/-ttl`
+  (`HmacRequestStateCodec.builder().principalExtractor(...)` binds the sealed state to
+  the caller).
+- A `ServerHttpHeaderValidator` bean replaces the default
+  `DefaultServerTransportSecurityValidator` (which allows no origin → `403` on any
+  `Origin` header); `ServerHttpHeaderValidator.NOOP` turns the check off.
+- The `McpTransportContext` handlers see is **empty by default** on the modern server:
+  a `McpTransportContextExtractor<ServerRequest>` bean derives it from the request;
+  `McpTransportContexts.fromHeaders(List.of("X-Role"), request.headers().asHttpHeaders()::get)`
+  copies named headers, and `McpTransportContexts.header(ctx, name)` reads them. On
+  WebMVC the extractor can resolve the caller from `ServerRequest.principal()`; on
+  WebFlux the principal is a `Mono` and cannot be resolved there without blocking. A
+  header is only as trustworthy as whatever sets it — keep header-based filtering behind
+  a gateway or security filter that overwrites it after authentication.
+- Per-caller tool listings: define your own `McpSyncToolRepository` (or async twin) bean
+  that wraps the in-memory repository built from the same list beans
+  (`ObjectProvider<List<McpSyncTool>>`), filtering `list`/`find`; return caller-dependent
+  pages with `cacheScope: PRIVATE`. A wrapper must delegate the SDK default methods
+  `supportsCompletion()` and (resource repository) `findTemplate` or it silently turns
+  completion off. A repository bean makes the in-memory default back off for that
+  primitive.
 
 ## Client Customizers
 
-Customize client behavior with `McpClientCustomizer<B>` (`org.springframework.ai.mcp.customizer`)
-where the unbounded type argument `B` is the client spec type you want to reach. The
-sibling server-side types are `McpSyncServerCustomizer` and `McpAsyncServerCustomizer`;
-there is no plain `McpCustomizer` type.
+`McpClientCustomizer<B>` (`org.springframework.ai.mcp.customizer`) is
+`void customize(String name, B componentBuilder)` — `name` is the connection name.
+There is no plain `McpCustomizer` type.
 
-### Sync Client Customizer
+### Legacy connections: SyncSpec / AsyncSpec
 
 ```java
 @Component
@@ -194,40 +245,80 @@ public class CustomSyncClientCustomizer implements McpClientCustomizer<McpClient
 }
 ```
 
-### Async Client Customizer
+`McpClient.SyncSpec` / `AsyncSpec` are the legacy SDK spec types
+(`io.modelcontextprotocol.client.McpClient`); `build()` yields `McpSyncClient` /
+`McpAsyncClient` directly (no trailing `.sync()`).
+
+### Modern connections: SyncBuilder / AsyncBuilder (new in 2.1.0)
+
+For `protocol: MODERN` connections the builder types are
+`McpClient.SyncBuilder` / `McpClient.AsyncBuilder` of
+`io.modelcontextprotocol.modern.client.McpClient`. The customizer runs when a client is
+built (with `client-scope=PER_REQUEST` once per request) and sets the
+`transportContextProvider` supplying the caller:
 
 ```java
-@Component
-public class CustomAsyncClientCustomizer implements McpClientCustomizer<McpClient.AsyncSpec> {
-    @Override
-    public void customize(String name, McpClient.AsyncSpec spec) {
-        spec.requestTimeout(Duration.ofSeconds(30));
-        // Same consumers available as sync, but with reactive types
-    }
+@Bean
+McpClientCustomizer<McpClient.SyncBuilder> callerCustomizer() {
+    return (connectionName, builder) -> {
+        McpTransportContext caller = McpTransportContext.create(Map.of("user", CurrentUser.name()));
+        builder.transportContextProvider(() -> caller);
+    };
+}
+
+@Bean
+McpHttpRequestCustomizer accessTokenCustomizer(TokenService tokens) {
+    return McpHttpRequestCustomizer.fromSync((request, headers, context) ->
+        headers.set("Authorization", "Bearer " + tokens.accessToken((String) context.get("user"))));
 }
 ```
+
+`McpHttpRequestCustomizer` beans (SDK modern client transport package) are added to the
+transport of every modern connection and turn the context into HTTP headers; they apply
+to both client types. A `McpHttpAuthorizationErrorHandler` bean decides whether a `401` /
+`403` answer is retried; without one it fails the call.
+
+With `client-scope=SHARED` the customizers run once at startup, so the
+`transportContextProvider` must read the caller per call and cannot capture it. Do not
+share a client between callers of a server that answers them differently (a shared
+client may keep and replay another caller's private tool listing).
+
+The full modern bean table (sync → async counterparts):
+
+| Purpose | `type=SYNC` | `type=ASYNC` |
+|---------|-------------|--------------|
+| Customize each client | `McpClientCustomizer<McpClient.SyncBuilder>` | `McpClientCustomizer<McpClient.AsyncBuilder>` |
+| Select the client per request (`client-scope=CUSTOM`) | `SyncModernMcpClientScope` bean | `AsyncModernMcpClientScope` bean |
+| Customize each tool call (with its `ToolContext`) | `SyncModernMcpToolCallCustomizer` bean | `AsyncModernMcpToolCallCustomizer` bean |
+| Supply the caller of a request | `transportContextProvider` on the client | `AsyncModernMcpTransportContextProvider` bean |
+| Hear about server-reported changes | `SyncModernMcpChangeListener` bean | `AsyncModernMcpChangeListener` bean |
+| Keep the listen streams open | `SyncModernMcpChangeSubscriber` bean | `AsyncModernMcpChangeSubscriber` bean |
+
+`McpModernToolFilter`, `McpModernToolNamePrefixGenerator` and `McpHttpRequestCustomizer`
+apply to both types. A `client-scope=CUSTOM` connection fails startup without the
+matching scope bean; the scope must return a client the factory built, keyed per
+connection. Tool resolution of modern connections is a **blocking** call (both client
+types) — on a non-blocking thread (WebFlux event loop) it fails with an
+`IllegalStateException`; start the `ChatClient` resolution on
+`Schedulers.boundedElastic()` when needed.
+
+The connect timeout of a modern connection has no property (SDK default 10s) — set it
+with `McpClientCustomizer<HttpClientMcpTransport.Builder>` (the SDK modern transport);
+a timeout set on the JDK `HttpClient` builder via `customizeClient(...)` /
+`clientBuilder(...)` is replaced by the transport's value.
 
 ### Multiple Customizers
 
-Multiple customizer beans can be registered. They are applied in order of
-`@Order` or bean name. Use `@Order` to control precedence:
+Multiple customizer beans can be registered; they are applied in `@Order` order (use
+`@Order` to control precedence). For the modern client, annotated handler methods that
+name a connection take precedence over handlers set by a client customizer for that
+connection's tool calls.
 
-```java
-@Component
-@Order(1)
-public class FirstCustomizer implements McpClientCustomizer<McpClient.SyncSpec> {
-    @Override
-    public void customize(String name, McpClient.SyncSpec spec) {
-        // Applied first
-    }
-}
+## ToolContextToMcpMetaConverter
 
-@Component
-@Order(2)
-public class SecondCustomizer implements McpClientCustomizer<McpClient.SyncSpec> {
-    @Override
-    public void customize(String name, McpClient.SyncSpec spec) {
-        // Applied second, can override first
-    }
-}
-```
+The `ToolContextToMcpMetaConverter` bean decides which `ToolContext` entries are sent to
+the server in the `_meta` of a tool call; it applies to **both** protocols. For a modern
+call the `progressToken` entry and entries whose key starts with
+`io.modelcontextprotocol/` are left out (the client sets them itself). Define a
+`ToolContextToMcpMetaConverter.noOp()` bean if the tool context holds data the server
+must not see.

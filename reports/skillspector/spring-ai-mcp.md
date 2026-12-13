@@ -1,34 +1,113 @@
 # SkillSpector Security Report
 
 **Skill:** spring-ai-mcp  
-**Scanned:** 2026-11-15 00:48:26 UTC  
+**Scanned:** 2026-12-13 21:00:43 UTC  
 
 ## Risk Assessment
 
 | Metric | Value |
 |--------|-------|
-| Score | 0/100 |
-| Severity | LOW |
+| Score | 43/100 |
+| Severity | MEDIUM |
 | Recommendation | CAUTION |
 
-## Components (10)
+## Components (11)
 
 | File | Type | Lines | Executable |
 |------|------|-------|------------|
-| `SKILL.md` | markdown | 393 | No |
-| `references/configuration.md` | markdown | 139 | No |
-| `references/mcp-annotations.md` | markdown | 290 | No |
-| `references/mcp-aot-native.md` | markdown | 121 | No |
-| `references/mcp-architecture.md` | markdown | 303 | No |
-| `references/mcp-boot-starters.md` | markdown | 219 | No |
-| `references/mcp-customization.md` | markdown | 233 | No |
-| `references/migration.md` | markdown | 92 | No |
-| `references/security-and-testing.md` | markdown | 394 | No |
+| `SKILL.md` | markdown | 321 | No |
+| `evals/evals.json` | json | 135 | No |
+| `references/configuration.md` | markdown | 199 | No |
+| `references/mcp-annotations.md` | markdown | 441 | No |
+| `references/mcp-aot-native.md` | markdown | 141 | No |
+| `references/mcp-architecture.md` | markdown | 340 | No |
+| `references/mcp-boot-starters.md` | markdown | 249 | No |
+| `references/mcp-customization.md` | markdown | 324 | No |
+| `references/migration.md` | markdown | 124 | No |
+| `references/security-and-testing.md` | markdown | 425 | No |
 | `skill-card.md` | markdown | 70 | No |
 
-## Issues (0)
+## Issues (5)
 
-No security issues detected.
+### 🔴 HIGH: AE1
+
+**Location:** `SKILL.md:134`  
+**Confidence:** 100%  
+
+**Message:** Referenced artifact was not completely inspected
+
+**Remediation:** Review the reported expression and analyzer's parsing limitation; correct the scanner if it misinterprets valid source, then rerun the scan. Keep required references; incomplete analysis is not proof of malicious evasion.
+
+**Evidence:**
+- **reasons:** `[{'reason_code': 'static_parse_limit', 'message': "A security-relevant expression exceeded a bounded static parser's span limit.", 'phase': 'static', 'analyzers': ['static_patterns_tool_misuse']}]`
+- **target_disposition:** `partial`
+- **target_path:** `references/mcp-annotations.md`
+
+---
+
+### 🔴 HIGH: AE1
+
+**Location:** `SKILL.md:167`  
+**Confidence:** 100%  
+
+**Message:** Referenced artifact was not completely inspected
+
+**Remediation:** Review the reported expression and analyzer's parsing limitation; correct the scanner if it misinterprets valid source, then rerun the scan. Keep required references; incomplete analysis is not proof of malicious evasion.
+
+**Evidence:**
+- **reasons:** `[{'reason_code': 'static_parse_limit', 'message': "A security-relevant expression exceeded a bounded static parser's span limit.", 'phase': 'static', 'analyzers': ['static_patterns_tool_misuse']}]`
+- **target_disposition:** `partial`
+- **target_path:** `references/mcp-annotations.md`
+
+---
+
+### 🔴 HIGH: AE1
+
+**Location:** `SKILL.md:190`  
+**Confidence:** 100%  
+
+**Message:** Referenced artifact was not completely inspected
+
+**Remediation:** Review the reported expression and analyzer's parsing limitation; correct the scanner if it misinterprets valid source, then rerun the scan. Keep required references; incomplete analysis is not proof of malicious evasion.
+
+**Evidence:**
+- **reasons:** `[{'reason_code': 'static_parse_limit', 'message': "A security-relevant expression exceeded a bounded static parser's span limit.", 'phase': 'static', 'analyzers': ['static_patterns_tool_misuse']}]`
+- **target_disposition:** `partial`
+- **target_path:** `references/mcp-annotations.md`
+
+---
+
+### 🔴 HIGH: AE1
+
+**Location:** `SKILL.md:239`  
+**Confidence:** 100%  
+
+**Message:** Referenced artifact was not completely inspected
+
+**Remediation:** Review the reported expression and analyzer's parsing limitation; correct the scanner if it misinterprets valid source, then rerun the scan. Keep required references; incomplete analysis is not proof of malicious evasion.
+
+**Evidence:**
+- **reasons:** `[{'reason_code': 'static_parse_limit', 'message': "A security-relevant expression exceeded a bounded static parser's span limit.", 'phase': 'static', 'analyzers': ['static_patterns_tool_misuse']}]`
+- **target_disposition:** `partial`
+- **target_path:** `references/mcp-annotations.md`
+
+---
+
+### 🔴 HIGH: AE1
+
+**Location:** `SKILL.md:315`  
+**Confidence:** 100%  
+
+**Message:** Referenced artifact was not completely inspected
+
+**Remediation:** Review the reported expression and analyzer's parsing limitation; correct the scanner if it misinterprets valid source, then rerun the scan. Keep required references; incomplete analysis is not proof of malicious evasion.
+
+**Evidence:**
+- **reasons:** `[{'reason_code': 'static_parse_limit', 'message': "A security-relevant expression exceeded a bounded static parser's span limit.", 'phase': 'static', 'analyzers': ['static_patterns_tool_misuse']}]`
+- **target_disposition:** `partial`
+- **target_path:** `references/mcp-annotations.md`
+
+---
 
 ## Inspection Completeness
 
@@ -36,27 +115,30 @@ No security issues detected.
 |--------|-------|
 | Execution | successful |
 | Status | partial |
-| Coverage | 100.0% |
+| Coverage | 90.9% |
 | Fully inspected | 10 |
-| Partially inspected | 0 |
+| Partially inspected | 1 |
 | Entirely uninspected | 0 |
 
 ### Ledger Exceptions
 
 | Reason / Status | Location | Details |
 |-----------------|----------|---------|
-| reference_missing | `SKILL.md:28-28` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 | reference_missing | `SKILL.md:29-29` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 | reference_missing | `SKILL.md:30-30` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:31-31` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:61-61` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:71-71` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:93-93` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:126-126` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:127-127` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:130-130` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:259-259` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:356-356` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:63-63` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:73-73` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:86-86` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:87-87` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:89-89` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:90-90` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:139-139` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:233-233` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:234-234` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:235-235` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:236-236` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:280-280` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| static_parse_limit | `references/mcp-annotations.md` | A security-relevant expression exceeded a bounded static parser's span limit. |
 
 ### Analyzer Statuses
 
@@ -70,6 +152,7 @@ No security issues detected.
 | completed | `mcp_rug_pull` |  |
 | completed | `mcp_tool_poisoning` |  |
 | no_applicable_files | `meta_analyzer` | No files matched this analyzer's applicability contract. |
+| completed | `reference_coverage` |  |
 | disabled_by_configuration | `semantic_developer_intent` | Analyzer was disabled by the requested configuration. |
 | disabled_by_configuration | `semantic_quality_policy` | Analyzer was disabled by the requested configuration. |
 | disabled_by_configuration | `semantic_security_discovery` | Analyzer was disabled by the requested configuration. |
@@ -87,8 +170,12 @@ No security issues detected.
 | completed | `static_patterns_ssrf` |  |
 | completed | `static_patterns_supply_chain` |  |
 | completed | `static_patterns_system_prompt_leakage` |  |
-| completed | `static_patterns_tool_misuse` |  |
+| degraded | `static_patterns_tool_misuse` |  |
 | completed | `static_yara` |  |
+
+### Limitations
+
+- Analyzer static_patterns_tool_misuse status: degraded.
 
 ## Metadata
 

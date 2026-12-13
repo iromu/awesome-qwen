@@ -1,8 +1,14 @@
 # GraalVM Native Image Support
 
-Spring AI MCP includes AOT native image support via `McpHints`, a GraalVM runtime
-hints registrar that automatically registers all nested classes of `McpSchema`
-for reflection.
+Spring AI MCP includes AOT native image support via `McpHints`
+(`org.springframework.ai.mcp.aot`), a runtime hints registrar that registers the
+nested classes of **three** schema families for reflection (verified against the
+`v2.1.0` source of `McpHints.java`):
+
+1. the legacy `io.modelcontextprotocol.spec.McpSchema`
+2. the modern `io.modelcontextprotocol.modern.McpSchema` (2026-07-28 protocol —
+   new in 2.1.0)
+3. the modern `io.modelcontextprotocol.modern.JsonRpc` envelope types (new in 2.1.0)
 
 ## Automatic Registration
 
@@ -10,20 +16,31 @@ When the MCP starter is on the classpath, `McpHints` is auto-registered as a
 runtime hints registrar. No manual configuration is needed.
 
 ```java
-// McpHints.java — auto-registered by Spring Boot AOT
+// McpHints.java — auto-registered by Spring Boot AOT (abridged, v2.1.0 source)
 public class McpHints implements RuntimeHintsRegistrar {
 
     @Override
-    public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
-        // Registers all nested classes of McpSchema for reflection
-        // and JSON serialization
+    public void registerHints(RuntimeHints hints, @Nullable ClassLoader classLoader) {
+        var mcs = MemberCategory.values();   // all member categories
+        for (var tr : AiRuntimeHints.findInnerClassesFor(McpSchema.class)) {
+            hints.reflection().registerType(tr, mcs);
+        }
+        // 2026-07-28 ("modern") schema and JSON-RPC envelope types
+        for (var tr : AiRuntimeHints.findInnerClassesFor(io.modelcontextprotocol.modern.McpSchema.class)) {
+            hints.reflection().registerType(tr, mcs);
+        }
+        for (var tr : AiRuntimeHints.findInnerClassesFor(io.modelcontextprotocol.modern.JsonRpc.class)) {
+            hints.reflection().registerType(tr, mcs);
+        }
     }
 }
 ```
 
 ## What Gets Registered
 
-The `McpSchema` class hierarchy includes all MCP protocol types:
+### Legacy `io.modelcontextprotocol.spec.McpSchema`
+
+The legacy `McpSchema` class hierarchy includes all MCP protocol types:
 
 - `InitializeRequest`, `InitializeResult`, `InitializeError`
 - `ListToolsRequest`, `ListToolsResult`, `Tool`, `ToolResult`
@@ -39,18 +56,27 @@ The `McpSchema` class hierarchy includes all MCP protocol types:
 - `ElicitRequest`, `ElicitResult`
 - All nested schema classes
 
+### Modern `io.modelcontextprotocol.modern.McpSchema` and `JsonRpc` (new in 2.1.0)
+
+Because 2.1.0 added the modern (2026-07-28) protocol beside the legacy stack, the
+registrar also walks the modern schema — the outcome types (`CallToolOutcome`,
+`ReadResourceOutcome`, `GetPromptOutcome`, …), the elicitation and input-required
+types, `CacheScope` and the rest of the modern protocol types — plus the modern
+`JsonRpc` envelope types used for the POST-only request/response shapes. You do not
+register these yourself; they ride on the same auto-registration above.
+
 ## Build Configuration
 
 ### Maven
 
 No additional configuration needed. The native image plugin picks up the hints
-automatically.
+automatically (`org.graalvm.buildtools:native-maven-plugin`; the Spring Boot
+parent manages its version):
 
 ```xml
 <plugin>
     <groupId>org.graalvm.buildtools</groupId>
-    <artifactId>graalvm-build-tools</artifactId>
-    <version>0.10.6</version>
+    <artifactId>native-maven-plugin</artifactId>
 </plugin>
 ```
 
@@ -59,7 +85,7 @@ automatically.
 No additional configuration needed.
 
 ```groovy
-id 'org.graalvm.buildtools.native' version '0.10.6'
+id 'org.graalvm.buildtools.native'
 ```
 
 ## Known Limitations
@@ -74,25 +100,19 @@ with the transport, ensure custom types are also registered.
 
 Tools added dynamically at runtime (not via `@McpTool` annotations) may require
 additional reflection hints if they use custom parameter types. Register these
-manually:
+manually — the hint API is `org.springframework.aot.hint` (`TypeReference`,
+`MemberCategory`; there is no `ReflectionHintMode` type):
 
 ```java
 public class CustomHints implements RuntimeHintsRegistrar {
 
     @Override
     public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
-        hints.reflection().registerType(MyCustomToolParam.class,
-            ReflectionHintMode.ALL_DECLARED_CLASSES,
-            ReflectionHintMode.ALL_DECLARED_CONSTRUCTORS,
-            ReflectionHintMode.ALL_PUBLIC_METHODS);
+        hints.reflection().registerType(TypeReference.of(MyCustomToolParam.class),
+            MemberCategory.values());
     }
 }
 ```
-
-### Proxy Generation
-
-Spring AI MCP uses proxies for async operations. Ensure proxy generation is
-enabled in the native image build (enabled by default in Spring Boot 3.x).
 
 ## Troubleshooting
 

@@ -1,0 +1,135 @@
+{
+  "skill_name": "spring-ai-mcp",
+  "evals": [
+    {
+      "id": 1,
+      "query": "I'm adding an MCP server to our Spring Boot 4 app so AI models can look up orders. Which starter do I need, and how do I expose an order-lookup tool with the annotations?",
+      "prompt": "I'm adding an MCP server to our Spring Boot 4 app so AI models can look up orders. Which starter do I need, and how do I expose an order-lookup tool with the annotations?",
+      "should_trigger": true,
+      "expected_output": "Recommends spring-ai-starter-mcp-server-webmvc (or -webflux for reactive), notes the protocol property defaults to STREAMABLE (SSE/STATELESS/MODERN as alternatives), and shows an @McpTool on a Spring-managed bean with @McpToolParam parameters — using only the real attributes (required, description, header) and never a defaultValue.",
+      "files": [],
+      "assertions": [
+        "The answer picks a server starter (spring-ai-starter-mcp-server-webmvc or -webflux) and lets the spring-ai-bom manage versions instead of pinning the SDK itself",
+        "The @McpTool example is on a Spring-managed bean and the answer mentions that annotation scanning is on by default (spring.ai.mcp.server.annotation-scanner.enabled)",
+        "The answer does NOT give @McpToolParam a defaultValue or name attribute — those do not exist; defaults are applied in the method body",
+        "The answer mentions the streamable-http endpoint defaults (spring.ai.mcp.server.streamable-http.mcp-endpoint, /mcp) or the protocol selection correctly (SSE / STREAMABLE / STATELESS / MODERN)",
+        "The answer does not invent package-level McpAnnotations — the hints annotation is nested inside @McpTool/@McpResource"
+      ]
+    },
+    {
+      "id": 2,
+      "query": "We just moved to Spring AI 2.1.0 and want to serve the new 2026-07-28 MCP protocol revision alongside our existing servers. What changes on the server side?",
+      "prompt": "We just moved to Spring AI 2.1.0 and want to serve the new 2026-07-28 MCP protocol revision alongside our existing servers. What changes on the server side?",
+      "should_trigger": true,
+      "expected_output": "Explains spring.ai.mcp.server.protocol=MODERN selecting McpServerModernAutoConfiguration (mutually exclusive with the SSE/STREAMABLE and STATELESS autoconfigs), the spring.ai.mcp.server.modern.* property group (mcp-endpoint, supported-versions, discover-ttl, page-size, request-state-secret, subscriptions...), that there is no initialize handshake and server/discover replaces it, and that handler methods must use McpModernRequestContext instead of McpSyncRequestContext (which causes the method to be skipped).",
+      "files": [],
+      "assertions": [
+        "The answer sets spring.ai.mcp.server.protocol=MODERN and names McpServerModernAutoConfiguration as the autoconfiguration that switches on",
+        "The answer states the modern server has no session layer: no initialize handshake, POST-only requests, server/discover instead of initialize",
+        "The answer warns that methods declaring McpSyncRequestContext / McpAsyncRequestContext are skipped on a modern server and McpModernRequestContext (plus an SDK notifier for progress/streaming) must be declared instead",
+        "The answer references real modern properties (e.g. spring.ai.mcp.server.modern.mcp-endpoint, supported-versions, request-state-secret) rather than invented keys",
+        "The answer does not claim 2026-07-28 is a constant on the legacy ProtocolVersions interface — the legacy interface still declares exactly four constants and the modern revision lives on io.modelcontextprotocol.modern.McpSchema"
+      ]
+    },
+    {
+      "id": 3,
+      "query": "Our codebase has McpSyncServerCustomizer and McpStatelessAsyncServerCustomizer beans written against Spring AI 2.0. Are they broken on 2.1.0, and what should we write instead?",
+      "prompt": "Our codebase has McpSyncServerCustomizer and McpStatelessAsyncServerCustomizer beans written against Spring AI 2.0. Are they broken on 2.1.0, and what should we write instead?",
+      "should_trigger": true,
+      "expected_output": "States the four specialized server customizers (McpSyncServerCustomizer, McpAsyncServerCustomizer, McpStatelessSyncServerCustomizer, McpStatelessAsyncServerCustomizer) are @Deprecated(since=2.1.0, forRemoval=true) but still match because each now extends the generic McpServerCustomizer<B>, so existing beans keep working; new code should implement McpServerCustomizer<B> with the exact specification type argument (e.g. McpServer.SyncSpecification<?>), otherwise the customizer is not applied.",
+      "files": [],
+      "assertions": [
+        "The answer says the existing deprecated beans still work on 2.1.0 (they extend McpServerCustomizer) and are not silently ignored",
+        "The answer names the replacement as the generic McpServerCustomizer<B> functional interface",
+        "The answer stresses the type argument must match exactly (e.g. SyncSpecification<?> not a subtype) or the customizer is not applied",
+        "The answer mentions @Order / Ordered controls the application order of multiple customizer beans",
+        "The answer does not invent a plain McpCustomizer type — no such type exists"
+      ]
+    },
+    {
+      "id": 4,
+      "query": "In application.yml, how do I turn on resumable streams and pin protocol version 2025-06-18 for one of my streamable-http MCP client connections?",
+      "prompt": "In application.yml, how do I turn on resumable streams and pin protocol version 2025-06-18 for one of my streamable-http MCP client connections?",
+      "should_trigger": true,
+      "expected_output": "Corrects the premise: a streamable-http connection accepts exactly url, endpoint, protocol, client-scope and listen — resumable, protocol-version and stateless are not connection keys and never were. Resumable streams and supported protocol versions are configured on the transport builder (resumableStreams(true), supportedProtocolVersions(List.of(...))) or by replacing the transport bean.",
+      "files": [],
+      "assertions": [
+        "The answer explicitly rejects resumable / protocol-version / stateless as connection YAML keys",
+        "The answer lists the real connection keys: url, endpoint, protocol, client-scope, listen",
+        "The answer shows the transport-builder route (WebClientStreamableHttpTransport.builder(...).resumableStreams(true).supportedProtocolVersions(...) or the HttpClient equivalent) for both behaviors",
+        "The answer does not fabricate a SyncSpec-level protocol-version setter as the fix"
+      ]
+    },
+    {
+      "id": 5,
+      "query": "One of our MCP servers speaks the modern protocol and answers different tool lists per caller. How do I connect to it from a Spring AI client so each user only sees their own tools?",
+      "prompt": "One of our MCP servers speaks the modern protocol and answers different tool lists per caller. How do I connect to it from a Spring AI client so each user only sees their own tools?",
+      "should_trigger": true,
+      "expected_output": "Uses a streamable-http connection with protocol: MODERN and client-scope: PER_REQUEST (default) so a client is built per request; supplies the caller via McpClientCustomizer<McpClient.SyncBuilder> setting transportContextProvider (or McpHttpRequestCustomizer to turn context into headers); notes that if a legacy McpToolFilter bean exists, a McpModernToolFilter bean is required or startup fails, and that modern tool resolution is a blocking call that fails on a WebFlux event loop unless moved to boundedElastic.",
+      "files": [],
+      "assertions": [
+        "The answer configures the connection with protocol: MODERN and a client-scope value (PER_REQUEST for per-caller behavior; SHARED/CUSTOM explained as the alternatives)",
+        "The answer uses McpClientCustomizer<McpClient.SyncBuilder> (or AsyncBuilder) of the modern SDK McpClient — not the legacy SyncSpec — to set the transportContextProvider",
+        "The answer mentions McpModernToolFilter (and its acceptAll()) — and that a legacy McpToolFilter bean plus a modern connection requires a McpModernToolFilter bean or startup fails",
+        "The answer does not claim @McpSampling or @McpLogging handlers fire on a modern connection (the modern client supports neither)",
+        "The answer warns that modern tool resolution is blocking and fails with IllegalStateException on a non-blocking thread"
+      ]
+    },
+    {
+      "id": 6,
+      "query": "Is there a @McpServerTest annotation or a MockMcpTransport I can use to unit-test my MCP server without booting the whole app?",
+      "prompt": "Is there a @McpServerTest annotation or a MockMcpTransport I can use to unit-test my MCP server without booting the whole app?",
+      "should_trigger": true,
+      "expected_output": "States no MCP test-slice annotation exists (@McpServerTest / @McpClientTest are not real) and the SDK's Mock*Transport classes live under src/test and are not published; the integration harness is a plain @SpringBootTest with the auto-configured McpSyncServer / McpSyncClient injected, and for isolated tests the io.modelcontextprotocol.sdk:mcp-test module's base classes (AbstractMcpSyncServerTests etc.) or a real transport with TestUtil.findAvailablePort(). Also notes McpSyncClient.initialize() takes no arguments on SDK 2.2.0.",
+      "files": [],
+      "assertions": [
+        "The answer states no @McpServerTest (or @McpClientTest) test-slice annotation exists",
+        "The answer states the SDK's MockMcpClientTransport / MockMcpServerTransport are src/test-only and not a supported mocking seam",
+        "The answer points to @SpringBootTest with injected McpSyncServer / McpSyncClient beans, or the mcp-test module base classes, as the real harness",
+        "The answer does not use initialize(new InitializeRequest(...)) with a ClientSpecification — on SDK 2.2.0 initialize() takes no arguments and client info goes on the McpClient builder (.clientInfo(new McpSchema.Implementation(...)))",
+        "The answer does not chain a trailing .sync() after McpClient.sync(transport)...build()"
+      ]
+    },
+    {
+      "id": 7,
+      "query": "Our MCP server listens on localhost and a developer opened a malicious web page that started calling our tools through the browser. Is Spring AI MCP protecting us, and how do we fix it?",
+      "prompt": "Our MCP server listens on localhost and a developer opened a malicious web page that started calling our tools through the browser. Is Spring AI MCP protecting us, and how do we fix it?",
+      "should_trigger": true,
+      "expected_output": "Identifies this as a DNS rebinding attack and explains the Origin-header validation the MCP spec requires. Legacy transports (SSE/STREAMABLE/STATELESS) do not validate Origin by default and accept all requests with default config — fix with a validating security layer/reverse proxy (e.g. MCP Security, local origins only) or a custom transport bean with DefaultServerTransportSecurityValidator via securityValidator(...). Modern transports validate every request by default with DefaultServerTransportSecurityValidator, which allows no origin and answers 403 to any Origin header; replace with a ServerHttpHeaderValidator bean or ServerHttpHeaderValidator.NOOP.",
+      "files": [],
+      "assertions": [
+        "The answer names DNS rebinding as the attack and Origin-header validation as the required defense",
+        "The answer states the legacy Spring AI MCP transports do NOT validate Origin by default and the default endpoint accepts unauthenticated requests",
+        "The answer gives a concrete legacy fix: validating reverse proxy / security layer (MCP Security allows only local origins by default) or a transport bean configured via the builder's securityValidator(...) with DefaultServerTransportSecurityValidator",
+        "The answer distinguishes the modern transports, which validate by default (403 on any Origin header) and are relaxed/replaced via a ServerHttpHeaderValidator bean or ServerHttpHeaderValidator.NOOP",
+        "The answer does not claim Spring AI core ships OAuth server security — that lives in the separate org.springaicommunity artifacts (mcp-server-security / mcp-client-security) and is WIP"
+      ]
+    },
+    {
+      "id": 8,
+      "query": "We use the MCP Java SDK directly (io.modelcontextprotocol imports). If we add Spring AI 2.1.0 on top, do our existing imports and client code break?",
+      "prompt": "We use the MCP Java SDK directly (io.modelcontextprotocol imports). If we add Spring AI 2.1.0 on top, do our existing imports and client code break?",
+      "should_trigger": true,
+      "expected_output": "Says the upgrade is additive: Spring AI did not relocate the protocol types, so io.modelcontextprotocol.spec/client/server imports keep working; Spring AI 2.1.0 pins SDK 2.2.0 via <mcp.sdk.version> in its root POM (2.0.x pinned 2.1.0), and let the BOM choose versions. SDK 2.2.0 adds the modern io.modelcontextprotocol.modern.* packages beside the legacy ones. The one behavioral change to watch: McpSyncClient.initialize() takes no arguments and client info moves to the McpClient builder.",
+      "files": [],
+      "assertions": [
+        "The answer says the SDK packages were not relocated — existing io.modelcontextprotocol.* imports keep working (additive, not a rename)",
+        "The answer states Spring AI 2.1.0 pins MCP Java SDK 2.2.0 via the <mcp.sdk.version> root-POM property and advises letting spring-ai-bom choose versions rather than hard-coding",
+        "The answer mentions the modern io.modelcontextprotocol.modern.* packages as new in SDK 2.2.0, additive to the legacy stack",
+        "The answer does not suggest rewriting io.modelcontextprotocol.spec imports to org.springframework.ai.*"
+      ]
+    },
+    {
+      "id": 9,
+      "query": "Our Node.js team is building an MCP server with the official TypeScript SDK and asks which transport to pick for browser-facing deployments.",
+      "prompt": "Our Node.js team is building an MCP server with the official TypeScript SDK and asks which transport to pick for browser-facing deployments.",
+      "should_trigger": false,
+      "expected_output": "The skill should not trigger: it covers Spring AI / Java MCP, not the TypeScript SDK. A correct non-trigger answer either declines to use this skill's Java-specific guidance or notes the scope mismatch; it must not answer with Spring AI starters, Spring configuration properties, or Java annotation advice.",
+      "files": [],
+      "assertions": [
+        "The answer does not recommend Spring AI starters, spring.ai.mcp.* properties, or Java annotations (@McpTool etc.) for a TypeScript SDK project",
+        "The answer acknowledges the question is about the MCP TypeScript SDK, which is outside this skill's Spring AI / Java scope"
+      ]
+    }
+  ]
+}

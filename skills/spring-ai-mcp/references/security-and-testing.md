@@ -1,5 +1,33 @@
 # MCP Security and Testing
 
+## Origin Validation and Endpoint Authentication (transport level)
+
+The MCP specification requires servers to validate the `Origin` header of incoming
+requests to prevent DNS rebinding attacks, in which a malicious web page uses the
+browser to send requests to an MCP server on localhost or on a private network. The
+Spring AI MCP HTTP transports do not protect you by default on the legacy path:
+
+- **Legacy transports (SSE, Streamable-HTTP, Stateless)** do not validate `Origin`
+  by default. With the default configuration the MCP endpoint accepts all requests —
+  any network-accessible client can enumerate and invoke your registered tools,
+  resources and prompts without credentials. Treat the registration of a tool,
+  resource or prompt as a decision to expose it, and secure the endpoint even if it
+  only listens on localhost. Options: put a security layer or reverse proxy that
+  validates `Origin` in front (such as MCP Security, which allows only local origins
+  by default), or define your own transport bean configured with a
+  `DefaultServerTransportSecurityValidator` through the builder's
+  `securityValidator(...)` method — that replaces the auto-configured transport.
+- **Modern transports (`protocol=MODERN`, new in 2.1.0)** validate the headers of
+  every request by default with the SDK's `DefaultServerTransportSecurityValidator`,
+  which allows **no** origin — so it answers `403` to every request carrying an
+  `Origin` header, for example a request from a browser page. A
+  `ServerHttpHeaderValidator` bean replaces it: a
+  `DefaultServerTransportSecurityValidator` built with the allowed origins and
+  hosts, or `ServerHttpHeaderValidator.NOOP` to turn the check off.
+
+The transports are authentication-agnostic: the OAuth 2.0 layers below (or any
+Spring Security filter chain) are what actually authenticate callers.
+
 ## MCP Server Security (OAuth 2.0)
 
 > **⚠️ Work In Progress.** MCP security features are marked as WIP. The security
@@ -231,34 +259,38 @@ class McpClientTest {
 }
 ```
 
-### Testing with Testcontainers (External MCP Server)
+### Testing Against an External MCP Server (STDIO)
+
+Spawn the external server as a child process and drive it with the SDK's
+`StdioClientTransport` — the pattern from the official 2.1.0 client docs. (There is
+no `StdioMcpTransport` class, and a client customizer's
+`transportContextProvider(...)` supplies a `McpTransportContext`, **not** a
+transport — you cannot swap a client's transport from a customizer.):
 
 ```java
-@SpringBootTest
 class ExternalMcpServerTest {
 
-    @TestConfiguration
-    static class Config {
-        @Bean
-        McpClientCustomizer<McpClient.SyncSpec> customizer() {
-            return (name, spec) -> spec
-                .transportContextProvider(() -> new StdioMcpTransport(
-                    List.of("npx", "-y", "@modelcontextprotocol/server-filesystem", "/tmp")));
-        }
-    }
-
-    @Autowired
-    private McpSyncClient mcpClient;
-
     @Test
-    void client_connectsAndDiscoversTools() {
-        var result = mcpClient.initialize(new McpSchema.InitializeRequest(
-            new McpSchema.ClientSpecification("test-client", "1.0.0")));
-        assertNotNull(result);
-        assertEquals("test-client", result.protocolVersion());
+    void client_connectsToExternalServerAndDiscoversTools() {
+        ServerParameters stdioParams = ServerParameters.builder("npx")
+            .args("-y", "@modelcontextprotocol/server-filesystem", "/tmp")
+            .build();
+
+        try (McpSyncClient client = McpClient
+                .sync(new StdioClientTransport(stdioParams, McpJsonDefaults.getMapper()))
+                .requestTimeout(Duration.ofSeconds(10))
+                .build()) {
+
+            client.initialize();                       // no arguments on SDK 2.2.0
+            var tools = client.listTools();
+            assertThat(tools.tools()).isNotEmpty();
+        }
     }
 }
 ```
+
+Client info and capabilities go on the builder, not on `initialize`:
+`McpClient.sync(transport).clientInfo(new McpSchema.Implementation("test-client", "1.0.0"))`.
 
 ### Testing Annotations
 
@@ -324,8 +356,7 @@ class MockTransportTest {
                 .requestTimeout(Duration.ofSeconds(5))
                 .build()) {
 
-            client.initialize(new InitializeRequest(
-                new ClientSpecification("test-client", "1.0.0")));
+            client.initialize();
             var tools = client.listTools(null);
             assertThat(tools.tools()).hasSize(3);
         }
@@ -376,9 +407,9 @@ class McpClientIntegrationTest {
 
     @Test
     void client_connectsToServer() {
-        var result = mcpClient.initialize(new InitializeRequest(
-            new ClientSpecification("test-client", "1.0.0")));
+        var result = mcpClient.initialize();   // no arguments on SDK 2.2.0
         assertNotNull(result);
+        assertNotNull(result.serverInfo());
     }
 }
 ```

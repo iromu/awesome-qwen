@@ -7,17 +7,18 @@ description: >-
   clients, MCP annotations (@McpTool, @McpResource, @McpPrompt, @McpComplete,
   @McpLogging, @McpSampling, @McpElicitation, @McpProgress, @McpProgressToken,
   @McpToolListChanged, @McpResourceListChanged, @McpPromptListChanged),
-  MCP configuration, Spring AI 2.0 MCP migration, MCP security (OAuth 2.0,
+  MCP configuration, MCP migration, MCP security (OAuth 2.0,
   API keys), MCP testing, MCP customization (McpToolFilter, McpClientCustomizer,
-  McpStateless{Sync,Async}ServerCustomizer, name prefix generators), MCP
-  architecture, or MCP native image support.
+  McpServerCustomizer, name prefix generators), the 2026-07-28 modern protocol,
+  MCP architecture, or MCP native image support.
   Trigger on any mention of MCP in a Spring context, even if the user says
   "model context protocol", "MCP server", "MCP client",
-  "MCP transport", "MCP Streamable-HTTP", "MCP STDIO", "MCP SSE", "tool
-  filtering", "MCP native image", or connecting an AI model to external tools.
+  "MCP transport", "MCP Streamable-HTTP", "MCP STDIO", "MCP SSE", "MCP modern
+  protocol", "tool filtering", "MCP native image", or connecting an AI model
+  to external tools.
 metadata:
   author: "Iván Rodríguez Murillo <wantez@gmail.com>"
-  version: 2.0.2
+  version: 2.1.0
 ---
 
 # Spring AI MCP
@@ -25,12 +26,12 @@ metadata:
 Build production-ready Spring AI MCP applications — servers that expose tools,
 resources, and prompts to AI models, and clients that consume MCP servers.
 
-> **Verified against** `spring-projects/spring-ai` `v2.0.2` (released 2026-10-23), which
-> pins the MCP Java SDK `modelcontextprotocol/java-sdk` at **`2.1.0`** via
-> `<mcp.sdk.version>` in the root POM (`pom.xml`, top-level `<properties>`; `v2.0.1` pinned
-> SDK `2.0.0`, so this is an SDK minor bump, not a patch). Identifier names and packages in
-> this skill were checked against those tags; re-verify against the tag you actually build
-> against, since the annotation and transport surface has moved between milestones.
+> **Verified against** `spring-projects/spring-ai` `v2.1.0` (released 2026-11-20), which
+> pins the MCP Java SDK `modelcontextprotocol/java-sdk` at **`2.2.0`** via
+> `<mcp.sdk.version>` in the root POM. Spring AI 2.1.0 builds against Spring Boot
+> **4.2.0**. Identifier names and packages were checked against that tag; re-verify
+> against the tag you actually build against, since the annotation and transport
+> surface has moved between milestones.
 
 ## Instructions
 
@@ -53,6 +54,7 @@ resources, and prompts to AI models, and clients that consume MCP servers.
 | Run in GraalVM native image | No manual config needed — `McpHints` auto-registers reflection |
 | Migrate from MCP SDK 0.18.x to Spring AI 2.0 | Update group IDs, package imports, and SDK version (see Migration) |
 | Filter tools per connection or customize behavior | Implement `McpToolFilter`, customizers, or name prefix generators |
+| Serve or consume the stateless 2026-07-28 protocol | `protocol=MODERN` on the server, `protocol: MODERN` on a client connection (see "Modern Protocol") |
 
 ## When NOT to Use This Skill
 
@@ -67,69 +69,79 @@ resources, and prompts to AI models, and clients that consume MCP servers.
 
 ## Architecture Overview
 
-The protocol machinery below lives in the **MCP Java SDK**
+The protocol machinery lives in the **MCP Java SDK**
 (`io.modelcontextprotocol.sdk`, packages `io.modelcontextprotocol.*`), which
-Spring AI's own `org.springframework.ai.mcp.*` modules build on top of. It
-follows a **three-layer architecture**:
+Spring AI's `org.springframework.ai.mcp.*` modules build on top of. The SDK
+follows a **three-layer architecture** — full diagram, class tables, and transport
+hierarchy in `references/mcp-architecture.md`:
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│ CLIENT / SERVER LAYER                                       │
-│ McpClient / McpServer — main application logic, protocol     │
-│ operations (initialize, listTools, callTool, etc.)           │
-├──────────────────────────────────────────────────────────────┤
-│ SESSION LAYER                                               │
-│ McpSession / McpClientSession / McpServerSession — manage    │
-│ communication patterns, request/response correlation, state  │
-├──────────────────────────────────────────────────────────────┤
-│ TRANSPORT LAYER                                             │
-│ McpTransport — JSON-RPC message serialization/deserialization│
-│ STDIO, SSE, Streamable-HTTP, Stateless                       │
-└──────────────────────────────────────────────────────────────┘
-```
+- **Client/Server layer** — `McpClient` / `McpServer`: protocol operations
+  (initialize, listTools, callTool, …), in sync and async variants.
+- **Session layer** — `McpSession` / `McpClientSession` / `McpServerSession`:
+  communication patterns, request/response correlation, state.
+- **Transport layer** — `McpTransport`: JSON-RPC serialization over STDIO, SSE,
+  Streamable-HTTP, or Stateless.
 
-All three layers are `io.modelcontextprotocol.*` types — `McpSession`,
-`McpClientSession`, `McpServerSession` and `McpTransport` are defined in
-`io.modelcontextprotocol.spec`, not relocated into `org.springframework.ai`.
-Import them from the SDK; the Spring AI modules contribute the annotation
-scanning, Boot auto-configuration and transport adapters instead.
-
-**Protocol version negotiation:** `io.modelcontextprotocol.spec.ProtocolVersions`
-(a `public interface` of `String` constants) defines `MCP_2024_11_05`,
-`MCP_2025_03_26` (Streamable HTTP), `MCP_2025_06_18` and `MCP_2025_11_25`. Clients
-and servers negotiate the highest mutually supported version during
-initialization.
+All three layers are `io.modelcontextprotocol.*` types defined in
+`io.modelcontextprotocol.spec` — **nothing was relocated** into
+`org.springframework.ai`, so keep those imports. Spring AI contributes annotation
+scanning, Boot auto-configuration, and transport adapters (annotations in
+`org.springframework.ai.mcp.annotation`, customizers in
+`org.springframework.ai.mcp.customizer`). Clients and servers negotiate the highest
+mutually supported `ProtocolVersions` constant (`MCP_2024_11_05`, `MCP_2025_03_26`,
+`MCP_2025_06_18`, `MCP_2025_11_25`) during initialization.
 
 ## Quick Reference: Choose Your Starter
 
-### Server Side
+Full starter/protocol tables, common properties, and capability flags live in
+`references/mcp-boot-starters.md` and `references/configuration.md`. The routing
+essentials:
 
-| Transport | Starter | Property |
-|-----------|---------|----------|
-| STDIO (in-process) | `spring-ai-starter-mcp-server` | `spring.ai.mcp.server.stdio=true` |
-| SSE (WebMVC) | `spring-ai-starter-mcp-server-webmvc` | `spring.ai.mcp.server.protocol=SSE` |
-| SSE (WebFlux) | `spring-ai-starter-mcp-server-webflux` | `spring.ai.mcp.server.protocol=SSE` |
-| Streamable-HTTP (WebMVC) | `spring-ai-starter-mcp-server-webmvc` | `spring.ai.mcp.server.protocol=STREAMABLE` |
-| Streamable-HTTP (WebFlux) | `spring-ai-starter-mcp-server-webflux` | `spring.ai.mcp.server.protocol=STREAMABLE` |
-| Stateless (WebMVC) | `spring-ai-starter-mcp-server-webmvc` | `spring.ai.mcp.server.protocol=STATELESS` |
-| Stateless (WebFlux) | `spring-ai-starter-mcp-server-webflux` | `spring.ai.mcp.server.protocol=STATELESS` |
+**Server** — three starters, switched by one `protocol` property:
 
-### Client Side
+| Starter | Transport | Property |
+|---------|-----------|----------|
+| `spring-ai-starter-mcp-server` | STDIO (in-process) | `spring.ai.mcp.server.stdio=true` |
+| `spring-ai-starter-mcp-server-webmvc` | SSE / Streamable-HTTP / Stateless / Modern | `spring.ai.mcp.server.protocol=SSE\|STREAMABLE\|STATELESS\|MODERN` |
+| `spring-ai-starter-mcp-server-webflux` | SSE / Streamable-HTTP / Stateless / Modern | `spring.ai.mcp.server.protocol=SSE\|STREAMABLE\|STATELESS\|MODERN` |
 
-| Type | Starter | Transport |
-|------|---------|-----------|
-| Sync (STDIO) | `spring-ai-starter-mcp-client` | STDIO, JDK HttpClient SSE/Streamable-HTTP |
-| Sync (WebFlux) | `spring-ai-starter-mcp-client-webflux` | WebFlux SSE/Streamable-HTTP, WebClient Streamable-HTTP |
-| Async (WebFlux) | `spring-ai-starter-mcp-client-webflux` | WebFlux SSE/Streamable-HTTP |
+Modern (2026-07-28) is `protocol=MODERN` (STDIO adds it alongside `stdio=true`). Each
+protocol value switches on exactly one autoconfiguration: SSE/STREAMABLE (unset behaves
+as the SSE switch) → `McpServerAutoConfiguration`, STATELESS →
+`McpServerStatelessAutoConfiguration`, MODERN → `McpServerModernAutoConfiguration`.
 
-> **Spring AI 2.0:** Spring AI ships its own MCP modules under
-> `org.springframework.ai` (annotations in `org.springframework.ai.mcp.annotation`,
-> customizers in `org.springframework.ai.mcp.customizer`, plus the autoconfigure
-> and starter artifacts), while the protocol types stay in the MCP Java SDK
-> (`groupId io.modelcontextprotocol.sdk`, packages `io.modelcontextprotocol.*`).
-> Spring AI `2.0.2` pins SDK `2.1.0`; `2.0.1` pinned `2.0.0`. Check the root POM
-> rather than hard-coding a version in your build. Nothing was relocated out of
-> `io.modelcontextprotocol.*`, so keep those imports. See **Migration** below.
+**Client** — `spring-ai-starter-mcp-client` (STDIO + JDK `HttpClient` SSE /
+Streamable-HTTP / Stateless Streamable-HTTP) or
+`spring-ai-starter-mcp-client-webflux` (WebFlux equivalents); `type` is SYNC or ASYNC.
+A Streamable-HTTP connection of either starter speaks the modern protocol with
+`protocol: MODERN`.
+
+## Modern Protocol (2.1.0)
+
+Spring AI 2.1.0 adds the stateless **2026-07-28 MCP revision** ("modern"), selected by
+`spring.ai.mcp.server.protocol=MODERN` on the server and `protocol: MODERN` on a client
+Streamable-HTTP connection. It has **no initialize handshake and no session** — every
+request carries version and capabilities in `_meta`, the client discovers via
+`server/discover`, requests are POST-only, server-initiated input is a multi round-trip
+request (`InputRequiredResult`), and list changes arrive on a `subscriptions/listen`
+stream. The same `@McpTool`/`@McpResource`/`@McpPrompt`/`@McpComplete` beans and
+`ToolCallback`s are served unchanged; modern-only handlers declare
+`McpModernRequestContext` plus the SDK `McpSyncNotifier`/`McpAsyncNotifier`, and modern
+types live in `io.modelcontextprotocol.modern.*` (SDK 2.2.0+). The full surface — new
+annotation attributes (`icons`, `requiredCapabilities`, `ttlMs`, `cacheScope`, `size`,
+`title`, `header`, `@McpIcon`, `McpClientCapability`), the modern server
+parameter/return table, and client `client-scope`/`listen` — is in
+`references/mcp-annotations.md`.
+
+Two gotchas before reading the references:
+
+- The four specialized server customizers (`McpSync/AsyncServerCustomizer`,
+  `McpStateless{Sync,Async}ServerCustomizer`) are **`@Deprecated(since="2.1.0",
+  forRemoval=true)`** — implement the generic `McpServerCustomizer<B>` whose type
+  argument must match exactly (`references/mcp-customization.md`).
+- `@McpSampling`/`@McpLogging` are **not** called for modern connections, while
+  `@McpElicitation`/`@McpProgress`/list-changed methods serve them (list-changed only
+  with `listen=true`).
 
 ## Server: Annotated Tool Example
 
@@ -143,16 +155,15 @@ public class WeatherService {
             @McpToolParam(description = "Unit: celsius or fahrenheit", required = false) String unit) {
         // @McpToolParam has no default value — handle a null/absent unit here
         String effectiveUnit = unit != null ? unit : "celsius";
-        // Implementation
         return String.format("Weather in %s: 22°%s", city, effectiveUnit);
     }
 }
 ```
 
-`@McpToolParam` declares only `required` (defaulting to `true`) and `description`;
-it has **no** `defaultValue` and **no** `name` attribute, so a parameter default has
-to be applied inside the method body. Reserve `@McpArg` (which does carry `name`,
-and whose `required` defaults to `false`) for `@McpPrompt` parameters — see
+`@McpToolParam` declares only `required` (defaulting to `true`) and `description`; it
+has **no** `defaultValue` and **no** `name` attribute, so a parameter default has to be
+applied inside the method body. Reserve `@McpArg` (which carries `name`, and whose
+`required` defaults to `false`) for `@McpPrompt` parameters — see
 `references/mcp-annotations.md`.
 
 Register via `ToolCallbackProvider`:
@@ -168,60 +179,22 @@ public ToolCallbackProvider weatherTools(WeatherService weatherService) {
 
 ### Tool Filtering
 
-Filter discovered tools per connection by implementing `McpToolFilter`:
-
-```java
-@Component
-public class RestrictedToolFilter implements McpToolFilter {
-    @Override
-    public boolean test(McpConnectionInfo connectionInfo, McpSchema.Tool tool) {
-        // Block sensitive tools for unauthenticated connections
-        if (!connectionInfo.initializeResult().capabilities().tools()) {
-            return !tool.name().startsWith("admin-");
-        }
-        return true;
-    }
-}
-```
-
-See `references/mcp-customization.md` for full details on filtering, customizers,
-and name prefix generation.
+Filter discovered tools per connection by implementing `McpToolFilter` (a
+`BiPredicate<McpConnectionInfo, McpSchema.Tool>`); modern connections use the separate
+`McpModernToolFilter`. Full examples for filtering, customizers, and name prefix
+generation are in `references/mcp-customization.md`.
 
 ## Server: Resource, Prompt, and Completion
 
-### Resource (URI template)
+Beyond tools, three annotations expose the other MCP primitives (full examples in
+`references/mcp-annotations.md`):
 
-```java
-@McpResource(uri = "config://{key}", name = "Configuration", description = "App config values")
-public String getConfig(String key) {
-    return configData.get(key);
-}
-```
-
-### Prompt (template)
-
-```java
-@McpPrompt(name = "greeting", description = "Generate a greeting")
-public GetPromptResult greeting(
-        @McpArg(name = "name", description = "User's name", required = true) String name) {
-    String message = "Hello, " + name + "! How can I help?";
-    return GetPromptResult.builder(List.of(
-        new PromptMessage(Role.ASSISTANT, TextContent.builder(message).build())
-    )).description("Greeting").build();
-}
-```
-
-### Completion (autocompletion)
-
-```java
-@McpComplete(prompt = "city-search")
-public List<String> completeCityName(String prefix) {
-    return cities.stream()
-        .filter(city -> city.toLowerCase().startsWith(prefix.toLowerCase()))
-        .limit(10)
-        .toList();
-}
-```
+- **`@McpResource(uri = "config://{key}", …)`** — URI-template resource; the `{key}`
+  placeholder binds to the method parameter.
+- **`@McpPrompt(name = "greeting", …)`** — prompt template; parameters use `@McpArg`,
+  returning a `GetPromptResult`.
+- **`@McpComplete(prompt = "city-search")`** — autocompletion for a prompt argument or
+  resource URI template; returns candidate strings.
 
 ## Client: Connecting to an MCP Server
 
@@ -254,81 +227,32 @@ public CommandLineRunner demo(ChatClient chatClient, ToolCallbackProvider mcpToo
 }
 ```
 
-### Client Customization
+### Client Customization and Annotations
 
-Implement `McpClientCustomizer<B>` (`org.springframework.ai.mcp.customizer`) with
-`B` bound to the client spec type you want to reach:
-
-```java
-@Component
-public class CustomMcpClientCustomizer implements McpClientCustomizer<McpClient.SyncSpec> {
-    @Override
-    public void customize(String name, McpClient.SyncSpec spec) {
-        spec.requestTimeout(Duration.ofSeconds(30));
-        spec.roots(roots);
-        spec.sampling((request) -> { /* handle sampling */ });
-        spec.loggingConsumer((log) -> { /* handle logging */ });
-    }
-}
-```
-
-### Client Annotations (handling server requests)
-
-```java
-@Component
-public class McpClientHandlers {
-
-    @McpLogging(clients = "weather-server")
-    public void handleLogging(LoggingMessageNotification notification) {
-        System.out.println("Server log: " + notification.level() + " - " + notification.data());
-    }
-
-    @McpSampling(clients = "weather-server")
-    public CreateMessageResult handleSampling(CreateMessageRequest request) {
-        // Forward to LLM
-        return llmClient.generate(request);
-    }
-}
-```
+Customize a connection with `McpClientCustomizer<B>`
+(`org.springframework.ai.mcp.customizer`): for **legacy** connections `B` is
+`McpClient.SyncSpec` / `AsyncSpec`; for **modern** connections (`protocol: MODERN`) it
+is `McpClient.SyncBuilder` / `AsyncBuilder` of
+`io.modelcontextprotocol.modern.client.McpClient`. Handle server-initiated requests with
+the client annotations `@McpLogging`, `@McpSampling`, `@McpElicitation`, `@McpProgress`,
+and the `@Mcp*ListChanged` family. Worked examples for both are in
+`references/mcp-customization.md` and `references/mcp-annotations.md`.
 
 ## Security
 
-> **⚠️ Security is Work In Progress.** The Spring AI MCP security features are
-> marked as WIP. Server and client security artifacts live in the separate
-> `org.springaicommunity` Maven group, not in the core Spring AI distribution.
+> **⚠️ Security is Work In Progress.** Server and client security artifacts live in the
+> separate `org.springaicommunity` Maven group, not in the core Spring AI distribution.
 
-### Server OAuth 2.0 (WebMVC only)
+- **Server OAuth 2.0 (WebMVC only):** add `mcp-server-security` and register
+  `McpServerOAuth2Configurer.mcpServerOAuth2()` on a `SecurityFilterChain` with an
+  `authorizationServer(issuerUrl)`. SSE is not supported — use Streamable-HTTP or
+  Stateless; WebFlux servers and opaque tokens are not supported.
+- **Client OAuth 2.0:** add `mcp-client-security` (`McpSyncClient` only) and supply an
+  `AuthenticationMcpTransportContextProvider` via a `McpClientCustomizer`'s
+  `transportContextProvider`.
 
-Requires `mcp-server-security` from `org.springaicommunity`.
-
-```java
-@Configuration
-@EnableWebSecurity
-class McpServerSecurity {
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http.authorizeHttpRequests(a -> a.anyRequest().authenticated())
-            .with(McpServerOAuth2Configurer.mcpServerOAuth2(),
-                m -> m.authorizationServer(issuerUrl))
-            .build();
-    }
-}
-```
-
-### Client OAuth 2.0
-
-Requires `mcp-client-security` from `org.springaicommunity`. Supports `McpSyncClient` only.
-
-```java
-@Bean
-McpClientCustomizer<McpClient.SyncSpec> syncClientCustomizer() {
-    return (name, spec) -> spec.transportContextProvider(
-        new AuthenticationMcpTransportContextProvider());
-}
-```
-
-See `references/security-and-testing.md` for full security patterns including API key auth,
-tool-level security, and authorization flows.
+Full patterns — API-key auth, tool-level (`@PreAuthorize`) security, authorization
+flows, and transport origin validation — are in `references/security-and-testing.md`.
 
 ## Testing MCP Applications
 
@@ -379,6 +303,10 @@ a step-by-step migration checklist.
 | **Tool name collisions across servers** | Implement `McpToolNamePrefixGenerator` to prefix tool names with server name |
 | **STDIO server hangs on startup** | Verify the command path is correct and the server process starts within the request timeout |
 | **Client timeout on long-running tools** | Increase `spring.ai.mcp.server.request-timeout` or `spring.ai.mcp.client.request-timeout` |
+| **Modern connection fails to start** | A `McpToolFilter` bean plus any modern connection requires a `McpModernToolFilter` bean too (`acceptAll()` to expose everything); several filter/generator beans of one type need `@Primary` |
+| **`resumable` / `protocol-version` / `stateless` YAML keys do nothing** | Streamable-HTTP connection parameters are only `url`, `endpoint`, `protocol`, `client-scope`, `listen` — configure transport behavior in code, not under those keys |
+| **Deprecated server customizers ignored or flagged** | `McpSync/AsyncServerCustomizer` and `McpStateless{Sync,Async}ServerCustomizer` are `@Deprecated(forRemoval)` since 2.1.0 — implement `McpServerCustomizer<B>` with the exact builder type |
+| **Modern server skips your handler** | Methods declaring `McpSyncRequestContext`/`McpAsyncRequestContext` or a server exchange are skipped on `protocol=MODERN` (no session) — declare `McpModernRequestContext` and an SDK notifier instead |
 
 ## When to Read References
 
