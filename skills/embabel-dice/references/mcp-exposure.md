@@ -1,21 +1,35 @@
-# Step 9 - Expose DICE over MCP
+# Step 10 - Expose DICE over MCP
 
-`dice-mcp-autoconfigure` is real, registered and current (HEAD is a merged MCP PR). It is **not**
-aspirational: `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`
+`dice-mcp-autoconfigure` is real, registered and current at 0.5.0: `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`
 contains exactly `com.embabel.dice.mcp.autoconfigure.DiceMcpAutoConfiguration`.
+
+At 0.5.0 there is a **starter** that resolves the pair for you - `dice-starter-mcp` is
+`dice-starter` + `dice-mcp-autoconfigure` + the agent framework's MCP-server module
+(`embabel-agent-starter-mcpserver`, verified in the starter's pom):
+
+```xml
+<!-- Preferred: BOM + starter (see modules.md). No version on the DICE dep. -->
+<dependency>
+    <groupId>com.embabel.dice</groupId>
+    <artifactId>dice-starter-mcp</artifactId>
+</dependency>
+```
+
+Assembling manually instead (versions from the `dice-dependencies` BOM and your agent stack):
 
 ```xml
 <dependency>
     <groupId>com.embabel.dice</groupId>
     <artifactId>dice-mcp-autoconfigure</artifactId>
 </dependency>
-<!-- UNRESOLVED: pick the MCP-server starter after checking embabel/embabel-agent; both candidate
-     artifactIds are named above and neither is confirmed by the DICE corpus. -->
 <dependency>
     <groupId>com.embabel.agent</groupId>
-    <artifactId>embabel-agent-starter-mcpserver</artifactId>   <!-- or embabel-agent-mcpserver -->
+    <artifactId>embabel-agent-starter-mcpserver</artifactId>
 </dependency>
 ```
+
+The earlier "UNRESOLVED: pick the MCP-server starter" note is retired - `dice-starter-mcp` names
+it, and the v0.5.0 README shows the same manual pair.
 
 ```yaml
 embabel:

@@ -7,6 +7,7 @@ Entity resolution maps mentions to canonical entities in the knowledge graph, pr
 - [Entity Resolver Types](#entity-resolver-types)
 - [Escalating Entity Resolver](#escalating-entity-resolver)
 - [Candidate Searchers](#candidate-searchers)
+- [Name comparison — `NameNormalizer` (0.5.0)](#name-comparison--name-normalizer-050)
 - [Resolution Outcomes](#resolution-outcomes)
 - [Entity Resolution Service](#entity-resolution-service)
 - [Configuration](#configuration)
@@ -38,20 +39,27 @@ stopped at comes back as a `ResolutionLevel`:
 Each attempt returns a `LevelResult` carrying the level, the resolution, a confidence, and how many
 candidates were considered — that is what you look at when tuning.
 
-Construction is a static factory, **not** a builder chain (verbatim from
-`concepts/entity-resolution.adoc`):
+Construction is a static factory, **not** a builder chain. At 0.5.0 both factories are
+`@JvmStatic @JvmOverloads` and take the repository as `NamedEntityDataRepository` (verified in
+`EscalatingEntityResolver.kt`):
 
 ```java
-// Full chain, including the vector searcher.
+// Full chain, including the vector searcher. Bakeoff optional - null mints a new entity.
 var resolver = EscalatingEntityResolver.create(entityRepository, candidateBakeoff);
+var noMint   = EscalatingEntityResolver.create(entityRepository);          // 0.5.0 single-arg form
 
 // Same, minus the vector searcher — for stores with no vector index.
 var resolver = EscalatingEntityResolver.withoutVector(entityRepository, candidateBakeoff);
+var noVec    = EscalatingEntityResolver.withoutVector(entityRepository);    // 0.5.0 single-arg form
 ```
 
-Passing `null` for the bake-off means ambiguous cases mint a new entity rather than asking an LLM.
-To stop unresolved mentions being invented at all, use `context.withMintNewEntities(false)` — they are
-then vetoed rather than minted.
+Passing `null` for the bake-off (or omitting it) means ambiguous cases mint a new entity rather
+than asking an LLM. To stop unresolved mentions being invented at all, use
+`context.withMintNewEntities(false)` — they are then vetoed rather than minted.
+
+Both factories assemble `DefaultCandidateSearchers.create(repository)` /
+`.withoutVector(repository)`, which at 0.5.0 also take a `NameNormalizer` as a second argument
+(defaults to the standard normalizer - see below).
 
 > Earlier revisions of this guide showed `EscalatingEntityResolver.builder()…build()`, a
 > `withCandidateSearchers(List.of(...))` wither, and an `EntityRepository` parameter **type**. None of
@@ -91,10 +99,44 @@ var resolver = EscalatingEntityResolver.create(entityRepository, candidateBakeof
 
 The searcher class names in the table are attested, but the assembly shown in earlier revisions —
 `EscalatingEntityResolver.builder().withRepository(...).withCandidateSearchers(List.of(...))…build()` —
-is **not**: there is no builder form and no `withCandidateSearchers` wither, and the individual
-searcher constructors (including the `FuzzyNameCandidateSearcher(entityRepository, 0.2, 4, 4)` arity
-shown previously) are not documented in this corpus. Use `create(...)` / `withoutVector(...)`, and read
-the `com.embabel.dice.resolution` package before constructing a searcher directly.
+is **not**: there is no builder form and no `withCandidateSearchers` wither. Use
+`create(...)` / `withoutVector(...)`. At 0.5.0 `NormalizedNameCandidateSearcher` and
+`PartialNameCandidateSearcher` gained Java constructors for their shorter argument lists, so
+direct construction is documented - but the chain factories remain the recommended route.
+
+A searcher whose store call fails logs a warning naming the search and the exception class (the
+searched name/id and the stack trace stay at debug); `DefaultGroundingResolver` does the same for a
+failed lookup. It still returns no candidates and resolution carries on - before 0.5.0 a store
+outage showed up as mentions resolving to new entities with nothing in the log.
+
+## Name comparison — `NameNormalizer` (0.5.0)
+
+Entity names are compared through a `NameNormalizer`, and the standard one
+(`PersonNameNormalizer`) applies its person rules **only to entities labelled `Person`**:
+
+| Normalizer | Behaviour |
+|---|---|
+| `PersonNameNormalizer.english()` | strips leading English titles, trailing generational suffixes, single-letter middle initials; turns "Last, First" around; recognizes letters and whitespace in any script ("José M García" compares as "José García") |
+| `PersonNameNormalizer.english().withTitles("Herr", "Frau")` | custom title set (Java chain; Kotlin: `PersonNameNormalizer { titles("Herr", "Frau") }`) |
+| `PersonNameNormalizer.english().withPersonLabels("Contact")` | other labels that mark a person |
+| `PersonNameNormalizer.english().forEveryName()` | **migration from pre-0.5.0 behavior** - person rules applied to every name again |
+| `NameNormalizer.whitespaceOnly()` | no language-specific rules, whitespace collapsed only |
+| `(name, labels) -> ...` | a lambda is a normalizer |
+
+**Behavioral (0.5.0):** before, *every* name lost titles/suffixes/initials whatever kind of entity
+it named - "Series A Round" and "Series B Round" both compared as "Series Round" and could resolve
+to one entity, and "Paris, France" compared as "France Paris". Now a name that is not a person's
+only has its whitespace collapsed. Each name is normalized with the labels of its own entity: a
+mention's type for a mention, the stored labels for a known or stored entity. A name with nothing
+left after normalization matches nothing. Stored entities are not changed.
+
+Applies to `NormalizedNameCandidateSearcher`, `PartialNameCandidateSearcher`,
+`KnownEntityResolver`, `InMemoryEntityResolver` and `GroundedMentionFilter`. `NormalizedNameCandidateSearcher.normalizeName`
+and `DefaultCanonicalNameSelector` still apply the person rules to every name. Set a custom
+normalizer per run with `PropositionPipeline.withNameNormalizer`,
+`EntityPipeline.withNameNormalizer`, `DefaultCandidateSearchers.create(repository, normalizer)`,
+or the `withNameNormalizer` withers on the searchers, `KnownEntityResolver`,
+`InMemoryEntityResolver`, `GroundedMentionFilter` and `IncrementalPropositionExtraction`.
 
 ## Resolution Outcomes
 
@@ -130,22 +172,27 @@ var result = entityResolutionService.resolve(new EntityAssertionRequest(
 
 ## Configuration
 
-Key entity resolution properties in `application.yml`:
+**There is no `dice.resolver.*` configuration block.** An earlier revision of this guide showed
+`dice.resolver.in-memory.max-distance-ratio` and `dice.resolver.escalating.heuristic-only` — that
+prefix matches nothing upstream and must not be reproduced. Entity-resolution tuning is
+**code-side**:
 
-```yaml
-dice:
-  resolver:
-    in-memory:
-      max-distance-ratio: 0.2      # Levenshtein max distance ratio
-      min-length-for-fuzzy: 4       # Min name length for fuzzy matching
-      min-part-length: 4            # Min part length for partial matching
-    escalating:
-      heuristic-only: false         # If true, skip LLM bakeoff
-```
+- resolver shape: `EscalatingEntityResolver.create(...)` / `.withoutVector(...)` (with or without
+  the LLM bakeoff);
+- name comparison: `NameNormalizer` / `PersonNameNormalizer` (see above), wired per run with
+  `withNameNormalizer`;
+- the pipeline's grounding check: `withMentionGrounding(filter)` /
+  `withMentionFilter(filter, RejectedMentionHandling)` (see `pipeline.md`).
+
+The property prefixes DICE actually binds are `embabel.dice.store.*`,
+`embabel.dice.collector.*`, `embabel.dice.source-analyzer`, `embabel.dice.mcp.*`,
+`embabel.dice.metamodel.*` and `dice.security.api-key.*` - none of them is a resolver switch
+(see `upstream-state.md` and the skill's configuration table).
 
 ## Common Pitfalls
 
 1. **Not using an entity resolver** — Without resolution, the same entity mentioned differently creates duplicates. Always configure at least `InMemoryEntityResolver`.
 2. **Skipping fuzzy matching** — Without fuzzy matching, "Alice Smith" and "Alic Smith" create separate entities. Use `FuzzyNameCandidateSearcher` with appropriate distance thresholds.
-3. **Not configuring max-distance-ratio** — Too high and false positives increase; too low and legitimate matches are missed. Start with `0.2`.
-4. **Using `heuristic-only: true` in production** — This skips LLM bakeoff, which may miss matches that heuristics can't detect. Only use for performance-critical paths.
+3. **Writing a `dice.resolver.*` YAML block** — no such prefix exists; tuning is code-side (see Configuration above).
+4. **Assuming person-name rules apply to every entity** — since 0.5.0 they apply only to `Person`-labelled entities. "Series A Round" no longer collapses onto "Series B Round". If your people carry another label, use `withPersonLabels("Contact")`; if you depended on the old behavior, `forEveryName()`.
+5. **Using `heuristic-only: true` in production** — this skips the LLM bakeoff, which may miss matches that heuristics can't detect. Only use for performance-critical paths. (There is no such property at 0.5.0 — the equivalent is `create(repository)` with no bakeoff.)

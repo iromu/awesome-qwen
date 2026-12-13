@@ -6,16 +6,16 @@
       "query": "I'm adding Embabel DICE to a Spring Boot service so it can extract confidence-weighted facts from support tickets and store them as propositions. What are the Maven coordinates and which module do I actually depend on?",
       "prompt": "I'm adding Embabel DICE to a Spring Boot service so it can extract confidence-weighted facts from support tickets and store them as propositions. What are the Maven coordinates and which module do I actually depend on?",
       "should_trigger": true,
-      "expected_output": "groupId com.embabel.dice with the dice core module plus dice-storage for the Drivine-parameterised store; the version is 0.2.0-SNAPSHOT resolved from Embabel's Artifactory, with an explicit warning that no v0.2.0 tag or release exists and that README.md:2630-2632's com.embabel:dice:0.1.1-SNAPSHOT is stale on both groupId and version.",
+      "expected_output": "Imports the com.embabel.dice:dice-dependencies BOM (version 0.5.0, type pom, scope import) in dependencyManagement, then adds dice-starter (in-memory) or dice-starter-neo4j / dice-starter-sqlite / dice-starter-mcp, with no version on the DICE dependency and no snapshot repository - 0.5.0 is released on Maven Central. Does not invent embabel-dice-* artifactIds and does not recommend -SNAPSHOT coordinates.",
       "files": [],
-      "assertions": ["names the nine real module names and invents no embabel-dice-* artifactId", "flags the README coordinates as wrong and cites pom.xml instead"]
+      "assertions": ["names the BOM + starter pattern with com.embabel.dice groupId", "uses released 0.5.0 coordinates, not -SNAPSHOT or the snapshot repo", "invents no embabel-dice-* artifactId"]
     },
     {
       "id": 2,
       "query": "My DICE pipeline keeps re-extracting the same proposition every time I re-ingest a document, and I want to process a chunk only if it has not been seen before. How do I do that?",
       "prompt": "My DICE pipeline keeps re-extracting the same proposition every time I re-ingest a document, and I want to process a chunk only if it has not been seen before. How do I do that?",
       "should_trigger": true,
-      "expected_output": "Uses PropositionPipeline.processOnce(text, sourceId, context, historyStore) with an InMemoryChunkHistoryStore, notes the return type is a nullable ChunkPropositionResult (null when already analysed) and that hash-based deduplication is the mechanism, while the batch process(chunks, context) returns PropositionResults.",
+      "expected_output": "Uses PropositionPipeline.processOnce(text, sourceId, context, historyStore) with a ChunkHistoryStore (InMemoryChunkHistoryStore for tests), notes the return type is a nullable ChunkPropositionResult (null when already analysed) and that hash-based deduplication is the mechanism, while the batch process(chunks, context) returns PropositionResults. May mention processText as the non-null Java one-shot without a history store.",
       "files": [],
       "assertions": ["uses processOnce with a history store rather than hand-rolling dedup", "does not invent a singular PropositionResult type"]
     },
@@ -24,39 +24,75 @@
       "query": "How do I wire the DICE memory facade into an agent call so the relevant facts land in the system prompt and the model can also search for more?",
       "prompt": "How do I wire the DICE memory facade into an agent call so the relevant facts land in the system prompt and the model can also search for more?",
       "should_trigger": true,
-      "expected_output": "Builds Memory.forContext(contextId).withRepository(...).withProjector(DefaultMemoryProjector.DEFAULT).withEagerSearchAbout(recentContext, N) and passes it via ai.withReferences(memory).respond(...), explaining the eager contribution() tier plus the auto-added on-demand search tool and that narrowedBy constrains every query.",
+      "expected_output": "Builds Memory.forContext(contextId).withRepository(...).withProjector(DefaultMemoryProjector.DEFAULT).withEagerSearchAbout(recentContext, N) and passes it via ai.withReferences(memory).respond(...), explaining the eager contribution() tier plus the auto-added on-demand search tool and that narrowedBy constrains every query. Does not use the removed Memory.toolObject() (embabel-agent 1.5.4).",
       "files": [],
-      "assertions": ["uses ai.withReferences(memory).respond(...)", "does not invent a KnowledgeAgent / @Action queryKnowledge facade"]
+      "assertions": ["uses ai.withReferences(memory).respond(...)", "does not invent a KnowledgeAgent / @Action queryKnowledge facade", "does not use the removed toolObject() method"]
     },
     {
       "id": 4,
       "query": "I turned on the DICE MCP autoconfiguration but dice_store is not showing up while dice_recall and dice_list are. What is going on?",
       "prompt": "I turned on the DICE MCP autoconfiguration but dice_store is not showing up while dice_recall and dice_list are. What is going on?",
       "should_trigger": true,
-      "expected_output": "Explains that embabel.dice.mcp.enabled is the master gate and that writes-enabled (default false) is a second, separate switch gating only dice_store via the diceMcpToolExport filter on DiceMcpTools.STORE, plus the caveat that stored facts get empty mentions and no provenance so they are unreachable by entity expansion or graph projection.",
+      "expected_output": "Explains that embabel.dice.mcp.enabled is the master gate and that writes-enabled (default false) is a second, separate switch gating only dice_store via the diceMcpToolExport filter on DiceMcpTools.STORE, plus the caveat that stored facts get empty mentions and no provenance so they are unreachable by entity expansion or graph projection. contextId on every call is a scope, not a credential.",
       "files": [],
       "assertions": ["names writes-enabled as the separate second gate with default false", "states contextId is a scope not a credential"]
     },
     {
       "id": 5,
-      "query": "Which DICE configuration properties control proposition decay and the duplicate collector? I have embabel.dice.store.decay.k and a collector match-threshold in application.yml.",
-      "prompt": "Which DICE configuration properties control proposition decay and the duplicate collector? I have embabel.dice.store.decay.k and a collector match-threshold in application.yml.",
+      "query": "Which DICE configuration properties control proposition decay, the duplicate collector and schema drift? I have embabel.dice.store.decay.k and a collector match-threshold in application.yml.",
+      "prompt": "Which DICE configuration properties control proposition decay, the duplicate collector and schema drift? I have embabel.dice.store.decay.k and a collector match-threshold in application.yml.",
       "should_trigger": true,
-      "expected_output": "Answers from DiceStoreProperties under embabel.dice.store (decay enabled/interval-ms/k/prune-stale) and CollectorProperties under embabel.dice.collector (enabled, match-threshold in [0.0, 1.0], the six built-in signal names, weights, trace), and notes dice.security.api-key deliberately uses the dice. prefix rather than embabel.dice.",
+      "expected_output": "Answers from DiceStoreProperties under embabel.dice.store (decay enabled/interval-ms/k/prune-stale), CollectorProperties under embabel.dice.collector (enabled, match-threshold in [0.0, 1.0], the six built-in signal names, weights, trace), and MetamodelProperties under embabel.dice.metamodel (enabled, drift.mode off|observe - EXPERIMENTAL, wired only with a DeclaredSchemaSource bean). Flags that embabel.dice.store.type is deprecated since 0.5.0 and that dice.security.api-key deliberately uses the dice. prefix.",
       "files": [],
-      "assertions": ["uses the real prefixes only", "does not invent a dice.memory.* or dice.projections.* block"]
+      "assertions": ["uses the real prefixes only", "flags store.type as deprecated since 0.5.0", "does not invent a dice.memory.* or dice.resolver.* block"]
     },
     {
       "id": 6,
       "query": "Is there a DICE projection that writes a vector index I can query directly, and can I set the similarity threshold in config?",
       "prompt": "Is there a DICE projection that writes a vector index I can query directly, and can I set the similarity threshold in config?",
       "should_trigger": true,
-      "expected_output": "States there is no VectorProjector and no dice.projections.vector.enabled: vector search is a storage capability (VectorSearchCapable) gated by embabel.dice.store.vector-index.enabled, graph-backend only, and that the index label, property, name and similarity are fixed by the @VectorIndex annotation on PropositionNode.embedding as constants on DrivinePropositionRepository, so they are not configurable.",
+      "expected_output": "States there is no VectorProjector and no dice.projections.vector.enabled: vector search is a storage capability gated by embabel.dice.store.vector-index.enabled (Neo4j only), and the index label, property, name and similarity are fixed by the @VectorIndex annotation on PropositionNode.embedding as constants on DrivinePropositionRepository, so they are not configurable. At 0.5.0 the store contract adds StoreCapabilities/FilteredVectorSearch and SimilarityScore, still without a configurable threshold.",
       "files": [],
       "assertions": ["refutes the invented VectorProjector", "states the vector index parameters are not configurable"]
     },
     {
       "id": 7,
+      "query": "I want DICE propositions stored in a local file on each app instance - no Neo4j, no database server. How do I set that up?",
+      "prompt": "I want DICE propositions stored in a local file on each app instance - no Neo4j, no database server. How do I set that up?",
+      "should_trigger": true,
+      "expected_output": "Uses dice-starter-sqlite (dice-starter + dice-storage + Drivine's Spring Boot starter + sqlite-jdbc) with a SQLITE entry under database.datasources; DICE then uses its Drivine stores because a PersistenceManager bean exists. Mentions that pre-0.8.0 Drivine SQLite files need the store layout 2 migration before 0.5.0 opens them, and that embabel.dice.store.type must not be set. For no-infrastructure single-process durability a user-defined JsonFilePropositionRepository bean is the alternative (not for concurrent writers).",
+      "files": [],
+      "assertions": ["names dice-starter-sqlite with a SQLITE datasource", "does not recommend the deprecated store.type switch", "mentions the SQLite layout-2 migration or the JSON-file alternative"]
+    },
+    {
+      "id": 8,
+      "query": "My agent answers for two tenants at once and I need every memory read to be provably confined to contexts the host authorized, with a cap on how much a read can return. Does DICE have that?",
+      "prompt": "My agent answers for two tenants at once and I need every memory read to be provably confined to contexts the host authorized, with a cap on how much a read can return. Does DICE have that?",
+      "should_trigger": true,
+      "expected_output": "Describes scoped reads (EXPERIMENTAL, com.embabel.dice.store): ContextReadScope names the authorized contexts, ScopedReadSpec carries the scope plus filters and only narrows (never widens), ReadCriteria has no context field, ReadBudget caps rows and vector candidates, and the repository view comes from repository.scopedReads() or StoreCapabilities.find for ScopedReads/ScopedVectorSearch. Mentions ScopedMemory.forReads(reads, spec, budget) for the agent side and the ReadScopeViolationException / ReadBudgetExceededException refusals, with the trust split: the host decides access, the store only applies it.",
+      "files": [],
+      "assertions": ["names the scoped-read types (ContextReadScope, ScopedReadSpec, ReadBudget, ScopedReads)", "carries the EXPERIMENTAL caveat", "states the host-vs-store trust split"]
+    },
+    {
+      "id": 9,
+      "query": "We renamed a governed type in our DICE schema and narrowed a property. Will propositions written under the old shape cause problems, and can DICE check that automatically?",
+      "prompt": "We renamed a governed type in our DICE schema and narrowed a property. Will propositions written under the old shape cause problems, and can DICE check that automatically?",
+      "should_trigger": true,
+      "expected_output": "Describes the schema-governance loop (dice-metamodel, EXPERIMENTAL): a DriftCheckRunner.run() declares, stamps, observes, compares and writes a DriftReport but changes nothing; quarantine is a separate host call on DriftSweepCapable.sweep, which moves stranded propositions to the new PropositionStatus.QUARANTINED via MentionTypeDriftQuarantinePolicy (rename-aware through declared SchemaAliases former names, with the four safe type widenings non-lossy). Nothing runs on a timer or property; release is one-at-a-time via releaseFromQuarantine restoring the prior status. MetamodelAutoConfiguration wires the loop only with a DeclaredSchemaSource bean under embabel.dice.metamodel.",
+      "files": [],
+      "assertions": ["separates the drift check (reports, changes nothing) from quarantine (host-invoked sweep)", "names PropositionStatus.QUARANTINED and DriftSweepCapable", "states nothing sweeps automatically", "carries the EXPERIMENTAL caveat"]
+    },
+    {
+      "id": 10,
+      "query": "Since upgrading DICE, 'Series A Round' and 'Series B Round' resolve to the same entity in my graph, but 'José M García' and 'Jose Garcia' no longer match. What changed?",
+      "prompt": "Since upgrading DICE, 'Series A Round' and 'Series B Round' resolve to the same entity in my graph, but 'José M García' and 'Jose Garcia' no longer match. What changed?",
+      "should_trigger": true,
+      "expected_output": "Explains the 0.5.0 NameNormalizer behavioral change: the standard PersonNameNormalizer applies person rules (titles, suffixes, middle initials, 'Last, First' order) only to entities labelled Person, so non-person names now only get whitespace collapsed - which is why 'Series A Round'/'Series B Round' stopped collapsing. For the accent mismatch, the person rules recognize letters and whitespace in any script ('José M García' compares as 'José García') but only for Person-labelled entities; a non-person label gets no such folding. Fixes: withPersonLabels(\"Contact\") for people under another label, forEveryName() to restore old behavior, or a custom NameNormalizer wired with PropositionPipeline.withNameNormalizer / DefaultCandidateSearchers.create(repository, normalizer).",
+      "files": [],
+      "assertions": ["identifies the Person-label scoping as the cause", "offers withPersonLabels, forEveryName or a custom NameNormalizer as the fix"]
+    },
+    {
+      "id": 11,
       "query": "Write me an Embabel agent with an @Agent class and an @Action method that calls an LLM and returns a typed answer.",
       "prompt": "Write me an Embabel agent with an @Agent class and an @Action method that calls an LLM and returns a typed answer.",
       "should_trigger": false,
@@ -65,7 +101,7 @@
       "assertions": ["routes to embabel-agent rather than answering from the DICE skill"]
     },
     {
-      "id": 8,
+      "id": 12,
       "query": "Map my Kotlin Issue and Person classes onto Neo4j with @Node and @Relationship and give me a generated repository with derived finders.",
       "prompt": "Map my Kotlin Issue and Person classes onto Neo4j with @Node and @Relationship and give me a generated repository with derived finders.",
       "should_trigger": false,

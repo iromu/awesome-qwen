@@ -4,10 +4,11 @@ A projection is a **rebuildable, typed view** over the proposition store. Nothin
 authoritative: if a projection and the propositions disagree, **the propositions win** — you rebuild
 the view rather than editing it. Design your projections so they can be dropped and recreated.
 
-> **Verified against** the `embabel/dice` collection at `main` / `870b9ab`, version
-> `com.embabel.dice:dice-parent:0.2.0-SNAPSHOT`. There are **no tags and no releases**, so never
-> write "pin v0.2.0". Note the build parent is `com.embabel.build:embabel-build-parent:2.0.0-SNAPSHOT`
-> — that `2.0.0` is the *parent*, not DICE.
+> **Verified against** the `embabel/dice` tag **`v0.5.0`** (commit `878e431`, 2026-12-07), version
+> `com.embabel.dice:dice-parent:0.5.0` - released, on Maven Central. Tags exist from `v0.2.0` on
+> (the 0.2.0-era "no tags and no releases" fact is retired; see `upstream-state.md`). Note the build
+> parent is `com.embabel.build:embabel-build-parent:2.0.5` - that `2.0.5` is the *parent*, not DICE.
+> Corpus: `raw/dice-docs-0.5.0/`.
 
 ## Table of Contents
 
@@ -38,18 +39,21 @@ idempotent.
 ## Graph projection
 
 ```kotlin
-// Kotlin — constructor with named arguments, not a builder chain
+// Kotlin — constructor with named arguments
 val projector = LlmGraphProjector(
     ai = ai,
     relations = relations,
     policy = LenientProjectionPolicy(),
     llmOptions = llmOptions,
 )
+
+// Or the 0.5.0 builder entry: companion withLlm(llm).withAi(ai) -> LlmGraphProjector
 ```
 
 Both graph projectors take `relations` and a `ProjectionPolicy`, and both expose wither methods
 (`SourceAnalysisContext` is a separate `with*` data class — its `withRelations(...)` is **not** a
-projector method, and there is no `RelationBasedGraphProjector.builder()` in this corpus):
+projector method). `LlmGraphProjector` gained the `withLlm(...)` companion builder entry in
+0.5.0; there is no `RelationBasedGraphProjector.builder()`:
 
 | Wither | Effect |
 |---|---|
@@ -123,17 +127,42 @@ save. Wire either in when something else needs to react; neither is on by defaul
 `GateDecision.SkipProjection` is **not** a projector — it is a gate decision that persists the fact
 but keeps it out of the typed graph.
 
+## What moved under projections in 0.5.0
+
+- **`PropositionStatus.QUARANTINED`** (schema-drift quarantine, see `metamodel.md`) is terminal
+  alongside `SUPERSEDED`, `CONTRADICTED` and `STALE`: `ProjectionLineageStaleCascade` marks a
+  quarantined proposition's projection records stale in turn, so a governance hold cascades to the
+  read side.
+- **Drivine 0.0.79 → 0.10.0** under `dice-storage`. The breaking `StatelessGraphObjectManager`
+  migration landed inside the 0.3.0–0.5.0 window: stores and autoconfiguration take the stateless
+  manager, `PropositionNode` carries a `@NodeStamp`, and custom Cypher that changes a `:Proposition`
+  node needs `Stamps.setClause("p")` / `Stamps.linksClause("p")`. On SQLite, Drivine 0.8.0 moved to
+  **store layout 2** (typed values) - a pre-0.8.0 SQLite file must be migrated before 0.5.0 will
+  open it (`docs/design/durable-storage.md` + Drivine's layout guide).
+- **`dice-storage-autoconfigure` now depends on `spring-boot-transaction`**: the ~78 `@Transactional`
+  methods across `dice-storage` that were silently inert in consumers of that module now actually
+  run in transactions. Audit your own `@Transactional` usage too; do **not** wrap
+  `GraphDecayManager.materialize`/`materializeAll` in your own transaction boundary (the sweep's
+  `CALL { ... } IN TRANSACTIONS` batching fails outright); `DrivinePropositionRepository.reembedAll()`
+  now genuinely holds one connection and transaction open for its whole run, including every call
+  to your `EmbeddingService`.
+- **Audit history and SQLite world progression** live in `dice-storage` over the same stores - see
+  `audit-history.md`. **Store capabilities** (filtered vector search, scoped reads) are in
+  `com.embabel.dice.store` - see `scoped-reads.md`.
+
 ## Dependencies — there are no per-backend modules
 
 There is **no** `embabel-dice-neo4j`, `embabel-dice-vector`, `embabel-dice-prolog`, `embabel-dice-agent`
-or any other per-backend artifact. The nine modules declared at `pom.xml:25-35` are:
-`dice`, `dice-storage`, `dice-storage-autoconfigure`, `dice-report`, `dice-ingestion`,
-`dice-metamodel`, `dice-integration-tests`, `dice-user-guide`, `dice-mcp-autoconfigure`.
+or any other per-backend artifact. At 0.5.0 the ten published modules are: `dice`, `dice-storage`,
+`dice-storage-autoconfigure`, `dice-report`, `dice-ingestion`, `dice-metamodel`,
+`dice-store-conformance`, `dice-mcp-autoconfigure`, `dice-dependencies` (BOM) and `dice-starters`
+(the four starters) - see `modules.md`. `dice-integration-tests` and `dice-user-guide` are
+unpublished.
 
-Projection work needs `dice`, plus `dice-storage` (which is **Drivine-parameterised** — graph storage
-is Drivine's `DrivinePropositionRepository` and friends, not a DICE module of its own), plus
-`dice-report` for the report projections, and `dice-storage-autoconfigure` /
-`dice-mcp-autoconfigure` for Spring wiring.
+Projection work needs `dice`, plus `dice-storage` (which is **Drivine-parameterised** — graph
+storage is Drivine's `DrivinePropositionRepository` and friends over **Neo4j or SQLite** at
+Drivine 0.10.0, not a DICE module of its own), plus `dice-report` for the report projections, and
+the starters (or `dice-storage-autoconfigure` / `dice-mcp-autoconfigure`) for Spring wiring.
 
 ## Configuration — there is no projections block
 
@@ -143,9 +172,11 @@ actually binds, per the user guide's configuration-properties page, are:
 
 | Prefix | Bound by | Read by |
 |---|---|---|
-| `embabel.dice.store` | `DiceStoreProperties` | `dice-storage-autoconfigure` |
+| `embabel.dice.store` | `DiceStoreProperties` (+ `world-progression.enabled` read from the environment) | `dice-storage-autoconfigure` |
 | `embabel.dice.collector` | `CollectorProperties` | `dice-storage-autoconfigure` |
 | `embabel.dice.source-analyzer` | — (bound by `LlmSourceAnalyzer`) | `dice` |
+| `embabel.dice.mcp` | `DiceMcpProperties` | `dice-mcp-autoconfigure` |
+| `embabel.dice.metamodel` | `MetamodelProperties` (EXPERIMENTAL) | `dice-storage-autoconfigure` |
 | `dice.security.api-key` | `DiceApiKeyProperties` | `dice` |
 
 Note the last one uses prefix **`dice.`**, not `embabel.dice.` — the split is upstream's, so do not
@@ -164,14 +195,19 @@ Two things people look for in the wrong place:
 embabel:
   dice:
     store:
-      type: graph          # graph (Drivine/Neo4j) or in-memory
+      # NO type key: embabel.dice.store.type is DEPRECATED since 0.5.0.
+      # Put dice-starter-neo4j or dice-starter-sqlite on the classpath and give
+      # Drivine one data source under database.datasources - DICE then uses its
+      # Drivine stores when a PersistenceManager bean exists, in-memory otherwise.
+      # A set type is still honoured (in-memory forces in-memory, graph forces
+      # Drivine, anything else warns and falls back) but logs a deprecation warning.
       decay:
         enabled: true
         interval-ms: 3600000
-        k: 2.0
+        k: 2.0              # defaults to Proposition.DEFAULT_DECAY_K
         prune-stale: false
       vector-index:
-        enabled: true
+        enabled: true       # Neo4j only
     collector:
       enabled: true
       match-threshold: 0.65
@@ -203,8 +239,8 @@ default and is **not** the same as `0`.
 
 1. **Treating a projection as the source of truth.** It is a rebuildable view; when it and the
    propositions disagree, rebuild it.
-2. **Inventing per-backend modules.** Use `dice` + `dice-storage` (+ `dice-report`); see the nine
-   real modules above.
+2. **Inventing per-backend modules.** Use `dice` + `dice-storage` (+ `dice-report`), or a starter;
+   see the real module list in `modules.md`.
 3. **Inventing projection types or policies.** `VectorProjector`, `VectorStore`, `OracleProjector`,
    `OracleService`, `StrictProjectionPolicy` and `KnowledgeTypeProjectionPolicy` do **not** exist in
    this corpus. The attested policies are `LenientProjectionPolicy` and `DefaultProjectionPolicy`;
@@ -215,3 +251,8 @@ default and is **not** the same as `0`.
 5. **Looking for a projections config block.** There is none — see the real prefixes above.
 6. **Putting a Neo4j URI or an LLM provider key in DICE config.** Drivine owns the former,
    embabel-agent owns the latter.
+7. **Setting `embabel.dice.store.type=graph`.** Deprecated since 0.5.0 - choose the backend by
+   starter classpath (`dice-starter-neo4j` / `dice-starter-sqlite`) plus a Drivine data source.
+8. **Assuming `@Transactional` in `dice-storage` was always enforced.** It became real in 0.5.0
+   (spring-boot-transaction dependency); code written against the inert state can now behave
+   differently - see the upgrade note above.

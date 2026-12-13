@@ -6,9 +6,14 @@
 - [Core Components](#core-components) — `PropositionExtractor` / `LlmPropositionExtractor`,
   `PropositionReviser` / `LlmPropositionReviser`, the `MentionFilter` implementations
 - [Building the Pipeline](#building-the-pipeline) — the immutable `with*` construction, minimal and full
-- [Processing Sources](#processing-sources) — `process()` vs `processOnce()`, incremental processing
+- [Processing Sources](#processing-sources) — `process()` vs `processOnce()` vs `processText()`,
+  incremental processing, `PersistUnit`
 - [Source Analysis Context](#source-analysis-context) — the `with*` data class, `ContextId`
 - [Event-Driven Integration](#event-driven-integration) — `ConversationAnalysisRequestEvent`
+- [Java ergonomics added in 0.5.0](#java-ergonomics-added-in-050) — drafts, String context ids,
+  outcomes without null slots
+- [What else moved in 0.5.0](#what-else-moved-in-050) — `RagAdapterPropositionRepository`,
+  javers removal, reinforcement stamping
 - [Common Pitfalls](#common-pitfalls)
 
 ## Pipeline Architecture
@@ -25,15 +30,22 @@ The pipeline is the core of DICE. It processes text sources, extracts propositio
 
 Extracts typed propositions from text using an LLM.
 
-The pipeline type is `PropositionPipeline`, whose attested entry points are:
+The pipeline type is `PropositionPipeline`, whose attested entry points at 0.5.0 are:
 
 ```
 +process(chunks, context)                       PropositionResults
 +processOnce(text, sourceId, context, historyStore)  ChunkPropositionResult?
++processText(text, sourceId, context[, additionalGrounding])  ChunkPropositionResult  // non-null
 ```
 
-Note the plural/singular split: the batch call yields `PropositionResults`, the deduplicated single
-call yields a nullable `ChunkPropositionResult`. **There is no singular `PropositionResult` type.**
+`processText` is `processOnce` without a history store, added in 0.5.0 so Java can process one
+text without a null check - its result is **not** nullable. It uses the `sourceId` **as the chunk
+id**, so each proposition's grounding carries your stable source id (`email:<threadId>`,
+`file:<name>`, `url:<href>`) instead of an opaque UUID. The optional `additionalGrounding` ids
+join each proposition's grounding before revision, so an id the stored proposition does not hold
+counts as new evidence. It persists nothing - you still `persist(...)` the result. Note the
+plural/singular split: the batch call yields `PropositionResults`, the deduplicated single call
+yields a nullable `ChunkPropositionResult`. **There is no singular `PropositionResult` type.**
 `process(...)` runs in two stages and calls `processChunk()` per chunk, isolating a failing chunk into
 a typed failure rather than failing the whole run. `PropositionPipeline.process(...)` wraps your
 resolver with an `InMemoryEntityResolver`. See `how-to/extract-from-documents.adoc`.
@@ -52,8 +64,13 @@ LlmPropositionExtractor llmPropositionExtractor(AiBuilder aiBuilder, ...) {
 }
 ```
 
-Verbatim from `README.md:143-150`. Note there is no `.builder()` and no terminal `.build()` — the
-static `withX(...)` chain *is* the constructor.
+Verbatim from the v0.5.0 README (the quickstart block). The static `withX(...)` chain *is* the
+constructor - there is no terminal `.build()` on these factories.
+
+Since 0.5.0, Java **can** name the extractor's builder: `LlmPropositionExtractor.builder(llm)`
+returns the top-level `LlmPropositionExtractorBuilder` (which also gained a public constructor
+taking `LlmOptions`); `withLlm` and the nested builder are unchanged. The `withX` chain remains
+the primary spelling - the builder is for Java call sites that want a named type.
 
 Key configuration:
 - **withLlm** — LLM options (model, temperature, etc.)
@@ -102,9 +119,63 @@ Filters low-quality mentions before they enter the pipeline.
 
 ```java
 public interface MentionFilter {
-    boolean accept(EntityMention mention, SourceAnalysisContext context);
+    // the verdict with no analysis context
+    boolean isValid(SuggestedMention mention, String propositionText);
+
+    // optional: human-readable rejection reason, or null if valid
+    default String rejectionReason(SuggestedMention mention) { return null; }
+
+    // 0.5.0: judges every mention of one proposition in one call, in mention order
+    default List<ValidationResult> validateMentions(SuggestedProposition proposition,
+                                                    SourceAnalysisContext context) { ... }
 }
 ```
+
+The default `validateMentions` asks `isValid` per mention and takes the reason from
+`rejectionReason`, so filters written against `isValid` keep working. Override it when the verdict
+depends on the context (known entities) or on the mentions taken together; it may be called from
+several threads at once, so keep no per-call state, and a filter that wraps another must forward
+it. A **test double** handed to the pipeline has to answer it: a mock that returns an empty list
+for a proposition with mentions fails the chunk (one result per mention, or
+`IllegalStateException`). `CompositeMentionFilter` and `ObservableMentionFilter` pass it through
+to the filters they wrap. `ValidationResult` is `Valid` or `Invalid(reason)`, from
+`com.embabel.dice.common.validation`.
+
+#### Grounding and rejection handling (0.5.0)
+
+The pipeline checks each mention an extractor returns against the text of its own proposition
+before entity resolution, and emits one `UngroundedMentionsFound` event per chunk listing every
+mention whose span is blank or absent from that text, with the reason. Comparison folds case,
+ignores whitespace runs, Unicode composition/width forms and invisible characters, and the
+typographic variants of quotes and dashes; in space-separated scripts the span must sit at word
+edges. A mention naming a known entity of the context is grounded when the text names that entity;
+a suggested id alone grounds nothing. By default ungrounded mentions are **kept**.
+
+```java
+var pipeline = PropositionPipeline
+    .withExtractor(extractor)
+    .withMentionGrounding(myGroundingFilter)          // replaces the built-in check
+    .withMentionFilter(filter, RejectedMentionHandling.DROP)  // KEEP | LEAVE_UNRESOLVED | DROP
+    .withUngroundedMentions(UngroundedMentionHandling.DROP);  // drops ungrounded before resolution
+```
+
+- `RejectedMentionHandling.KEEP` only reports a rejected mention; `LEAVE_UNRESOLVED` (the
+  single-arg `withMentionFilter(filter)` default) keeps it on the proposition unresolved; `DROP`
+  removes it.
+- `GroundedMentionFilter` is the pipeline's grounding check as a `MentionFilter`.
+- `ChunkPropositionResult.rejectedMentions` and `PropositionResults.rejectedMentions` list every
+  rejected mention as a `RejectedMention` (chunk id, proposition position and text, reason, the
+  check, and what the pipeline did). `Success::class.isData` is now **false** and its `equals`
+  includes `rejectedMentions`.
+
+**Behavioral (0.5.0):** a mention the filter leaves unresolved **stays unresolved** - entity
+resolution no longer assigns it the id of an accepted mention with the same span and type
+elsewhere in the chunk. The pipeline applies the filter itself for every `PropositionExtractor`
+and passes `null` as the `mentionFilter` argument of `toSuggestedEntities`. When an extractor's
+output does not line up with what it was given (by count or by span/type) and the chunk had a
+mention dropped or left unresolved, the pipeline clears every id in the propositions that do not
+line up and logs one warning. `withMentionFilter(filter, RejectedMentionHandling.KEEP)` restores
+the earlier resolution behavior for rejected mentions.
 
 #### SchemaValidatedMentionFilter
 
@@ -119,14 +190,20 @@ MentionFilter mentionFilter(DataDictionary schema) {
 
 #### PropositionDuplicateFilter
 
-Prevents duplicate propositions from entering the pipeline.
+Catches LLM field-mapping errors where the model confused the proposition text with the mention
+span. At 0.5.0 its constructor takes **no repository** - just a length threshold:
 
 ```java
 @Bean
-MentionFilter duplicateFilter(PropositionRepository repository) {
-    return new PropositionDuplicateFilter(repository);
+MentionFilter duplicateFilter() {
+    return new PropositionDuplicateFilter();          // minPropositionLength = 50
 }
 ```
+
+It applies only when the proposition exceeds `minPropositionLength` (default 50 chars - short
+propositions like titles and tickers may legitimately equal the mention). An earlier revision of
+this guide showed `new PropositionDuplicateFilter(repository)`; that parameter does not exist at
+0.5.0.
 
 #### CompositeMentionFilter
 
@@ -180,6 +257,11 @@ PropositionPipeline propositionPipeline(
         .withMentionFilter(mentionFilter);
 }
 ```
+
+Withers added in 0.5.0: `withNameNormalizer(NameNormalizer)` (see `entity-resolution.md`),
+`withMentionGrounding(MentionFilter)`, `withMentionFilter(filter, RejectedMentionHandling)` and
+`withUngroundedMentions(UngroundedMentionHandling)` (see the grounding section above). The
+pipeline is still immutable - every `with*` returns a new instance.
 
 ## Processing Sources
 
@@ -241,6 +323,66 @@ window's formatted text is hashed and checked against the `ChunkHistoryStore` be
 guide showed `AbstractIncrementalAnalyzer.builder(String.class, PropositionResults.class)…build()` and
 withers named `withWindowConfig` / `withWindowSize` / `withOverlapSize` / `withReviser` — none of those
 exist; windowing is configured by passing a `WindowConfig` to the constructor as above.
+
+### PersistUnit - a chunk's output stored as one unit (0.5.0)
+
+`IncrementalPropositionExtraction` stores each chunk through a `PersistUnitWriter`: the
+sequential one unless `withPersistUnitWriter` binds another. `PersistUnit` holds the claims, the
+entities they refer to and an optional extraction run; `write` returns a `PersistOutcome` -
+`Stored`, or `Failed` with the step that failed, the original exception and the steps whose writes
+may be left in the store. `PersistOutcome.persistedOrThrow()` returns the stored result or throws:
+a `RuntimeException` cause is thrown as it is, a checked cause is wrapped in the unchecked
+`PersistUnitFailedException`, so a Spring `@Transactional` method rolls back on either.
+`PersistUnitWriter.inMemory` restores the in-memory stores when a unit fails, except relationships
+already written to the entity repository.
+
+## Java ergonomics added in 0.5.0
+
+- **Step-by-step proposition building**: `Proposition.draft(contextIdValue, text, confidence)`
+  returns a `PropositionDraft` with a `with*` step for every value except the context id and
+  `toProposition()` at the end - so Java names each value where `Proposition.create` takes eleven
+  positional arguments. `Proposition.toDraft()` starts a draft from an existing proposition;
+  `PropositionDraft.withExactGrounding(List<String>)` replaces (not adds to) the grounding ids.
+  Kotlin has the same steps in a block. `Proposition.create` and the constructor are unchanged.
+- **Decay rate published**: `Proposition.DEFAULT_DECAY_K` (`2.0`);
+  `Proposition.effectiveConfidence()`, `effectiveConfidenceAt(Instant)` and `withDecayApplied()`
+  use the default rate.
+- **Resolver without a bakeoff**: `EscalatingEntityResolver.create(repository)` and
+  `withoutVector(repository)` build a resolver with no LLM bakeoff (both factories are
+  `@JvmOverloads`; the bakeoff parameter is optional).
+- **String context ids**: `getContextIdValue()` on `PropositionContradicted`,
+  `UngroundedMentionsFound`, `BookmarkKey`, `HashKey`, `ProcessedChunkRecord`, `DreamLoopReport`,
+  `CollectorRunContext`, `CollapseUndoCommand`, `DriftReport` and `DriftCheckResult`; static
+  `of(...)` factories taking the id as a `String` where Java cannot call the constructors.
+  `ConsolidationPass.runValue`, `DreamLoopOrchestrator.consolidateValue`/`consolidateNowValue`,
+  `MemoryMaintenanceOrchestrator.maintainValue`, `CollectorRunner.runValue`/`collectValue` and
+  `ChunkHistoryStore.clearByContextValue` each gained a `String` form beside the `ContextId` one.
+  JSON no longer writes `contextIdValue` - it writes `contextId` (same string); stored files that
+  still carry `contextIdValue` load as before.
+- **Extraction outcomes without null slots**: `ExtractionExecutionStrategy.attemptAll(chunks,
+  extract)` returns one `ChunkOutcome` per chunk (`getChunk()`, `getValue()`, `getException()`,
+  `isSuccess()`, `isFailure()`); `executeAll` also takes a `java.util.function.Function` as a
+  default method. `ConsecutiveFailureBreaker.attemptCall(Callable)` returns an
+  `Outcome` with static `success`/`failure`/`skipped` factories (the constructor is internal).
+- **Errors reach the caller**: extraction strategies and `process` no longer turn an `Error` into
+  a null slot or a `Failed` chunk. An interrupt is carried back to the calling thread's flag.
+
+## What else moved in 0.5.0
+
+- `Neo4jRagPropositionRepository` is now **`RagAdapterPropositionRepository`** (same package):
+  the store never used Neo4j itself - it joins any `PropositionStore` to embabel-agent's
+  `NamedEntityDataRepository`. The old name stays as a deprecated subclass; new code uses the new
+  name, which is `@ApiStatus.NonExtendable`.
+- The `dice` module no longer depends on `org.javers:javers-core` (it never called it) and the jar
+  no longer contains `cypher/find_entity_by_text_distance.cypher`. A host that relied on either
+  must declare/copy it itself.
+- `LlmPropositionReviser` and `DefaultMemoryConsolidator` reinforce through one internal helper:
+  each merge keeps its own confidence step and cap, folds grounding, provenance and source ids into
+  the stored proposition (`Proposition.absorbEvidence`), adds one to `reinforceCount`, and stamps
+  `contentRevised` and `metadataRevised` with one instant. A reinforced proposition now carries the
+  new proposition's source ids. `Proposition.getLastContentRevision()` returns when the text,
+  mentions or confidence last changed, from the new `DiceMetadataKeys.CONTENT_REVISED`
+  (`dice.content.revised`) metadata entry.
 
 ## Source Analysis Context
 
@@ -311,3 +453,11 @@ Two corrections against earlier revisions of this guide:
 4. **Using `SchemaAdherence.RELAXED` in production** — It admits arbitrary proposition structures. Use
    `STRICT` (or `DEFAULT`) for production. There is no `LOOSE` member.
 5. **Not using deduplication** — processOnce with a historyStore prevents reprocessing identical content.
+6. **Handing the pipeline a mocked `MentionFilter` without stubbing `validateMentions`** — the mock
+   returns an empty list and the chunk fails.
+7. **Constructing `PropositionDuplicateFilter(repository)`** — at 0.5.0 it takes only
+   `minPropositionLength` (default 50), no repository.
+8. **Expecting rejected/unresolved mentions to still resolve** — since 0.5.0 a mention the filter
+   leaves unresolved stays unresolved; resolution no longer fills its id in from a same-span
+   mention elsewhere in the chunk.
+9. **Treating `processText` as persisting** — it returns the result; you still `persist(...)` it.

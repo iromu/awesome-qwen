@@ -1,15 +1,15 @@
 ## Description: <br>
-Build proposition-based knowledge graphs and agent memory with Embabel DICE (Domain-Integrated Context Engineering), which extracts confidence-weighted propositions from text, stores them as the system of record, and projects them to graph, Prolog, agent-memory and report backends. <br>
+Build proposition-based knowledge graphs and agent memory with Embabel DICE (Domain-Integrated Context Engineering), which extracts confidence-weighted propositions from text, stores them as the system of record through a BOM + starter install, and projects them to graph, Prolog, agent-memory and report backends, with optional scoped reads, evidence assembly, schema-drift governance and audit history. <br>
 
 This skill is ready for commercial/non-commercial use. <br>
 
 ## Third-Party Community Consideration
-<span style="color:#d73a49">This skill is not owned or developed by NVIDIA. This skill has been developed and built to a third-party's requirements for this application and use case; see link to Non-NVIDIA [Iván Rodríguez Murillo Agent Card](https://github.com/iromu/awesome-qwen).</span> <!-- VERIFY: The author e-mail in the frontmatter is a personal, non-NVIDIA address and the repository is a third-party awesome list; the card_link is the source repo because no separate vendor card exists. --> <br>
+This skill is not owned or developed by NVIDIA. This skill has been developed and built to a third-party's requirements for this application and use case; see link to Non-NVIDIA [Iván Rodríguez Murillo Agent Card](https://github.com/iromu/awesome-qwen). <br>
 
 ### License/Terms of Use: <br>
 Apache 2.0 <br>
 ## Use Case: <br>
-Developers and engineers adding a proposition-based memory and knowledge-graph layer beneath an Embabel agent: choosing the real DICE Maven modules and property prefixes, wiring PropositionPipeline, entity resolution and proposition queries, attaching the Memory facade to an agent call, and exposing the recall tools over MCP. <br>
+Developers and engineers adding a proposition-based memory and knowledge-graph layer beneath an Embabel agent: choosing the real DICE modules, BOM and starter (in-memory, Neo4j or SQLite), wiring PropositionPipeline, entity resolution with NameNormalizer and proposition or scoped queries, attaching the Memory facade or ScopedMemory to an agent call, governing a schema with drift checks and quarantine, and exposing the recall tools over MCP. <br>
 
 ### Deployment Geography for Use: <br>
 Global <br>
@@ -25,13 +25,16 @@ Risk: Review before execution as proposals could introduce incorrect or misleadi
 Mitigation: Review and scan skill before deployment. <br>
 
 ## Reference(s): <br>
+- [audit-history.md](references/audit-history.md) <br>
 - [entity-resolution.md](references/entity-resolution.md) <br>
+- [evidence.md](references/evidence.md) <br>
 - [mcp-exposure.md](references/mcp-exposure.md) <br>
 - [memory.md](references/memory.md) <br>
 - [metamodel.md](references/metamodel.md) <br>
 - [modules.md](references/modules.md) <br>
 - [pipeline.md](references/pipeline.md) <br>
 - [projections.md](references/projections.md) <br>
+- [scoped-reads.md](references/scoped-reads.md) <br>
 - [upstream-state.md](references/upstream-state.md) <br>
 
 
@@ -42,32 +45,23 @@ Mitigation: Review and scan skill before deployment. <br>
 **Other Properties Related to Output:** [None] <br>
 
 ## Evaluation Tasks: <br>
-Validated against 8 internal eval cases in `evals/evals.json` (6 positive-trigger and 2 negative-trigger cases, each with an expected-output description and per-case assertions on module coordinates, pipeline/entity-resolution and Memory-facade usage — including checks that it does not invent artifactIds, property prefixes or query factories), plus 9 automated validator checks (schema/repository governance, semantic version, license, code risk, secrets, dead links/dependencies, Unicode, quality and script lint). <br>
+Validated against 12 internal eval cases in `evals/evals.json` (10 positive-trigger and 2 negative-trigger cases, each with an expected-output description and per-case assertions on BOM + starter coordinates, pipeline/entity-resolution and Memory-facade usage, SQLite backend selection, scoped reads, drift quarantine and NameNormalizer behaviour — including checks that it does not invent artifactIds, property prefixes or query factories, and does not use the deprecated store.type switch or the removed Memory.toolObject()), plus 9 automated validator checks (schema/repository governance, semantic version, license, code risk, secrets, dead links/dependencies, Unicode, quality and script lint). Re-scoring pending after the 0.5.0 re-distillation; prior-run scores omitted. <br>
 
 ## Evaluation Metrics Used: <br>
 Reported benchmark dimensions: <br>
-- Correctness: Whether the module names, property prefixes, annotations and API identifiers the answer uses match pinned DICE 0.2.0 upstream (immutable PropositionPipeline, the five real prefixes, the nine real modules) rather than the stale README. <br>
-- Discoverability: Whether the skill fires on DICE work — propositions, entity resolution, memory/projection, MCP exposure, metamodel versioning — and stays silent on the agent-authoring, MCP-server and Neo4j-mapping work its 'When NOT to Use' section routes to other skills. <br>
-- Reliability: Whether the skill reaches the documented API consistently across repeat runs, including checking a backend capability before relying on it and flagging the EXPERIMENTAL metamodel DSL. <br>
-- Efficiency: Whether the task is resolved through the Step 1-10 sequence and the reference files without unnecessary steps or context overhead. <br>
+- Correctness: Whether the module names, starters, property prefixes, annotations and API identifiers the answer uses match pinned DICE 0.5.0 upstream (BOM + starter install, deprecated embabel.dice.store.type, the six real prefixes, the ten published modules) rather than the 0.2.0-era snapshot-repo guidance. <br>
+- Discoverability: Whether the skill fires on DICE work — propositions, entity resolution, memory/projection, scoped reads, evidence, MCP exposure, drift governance, audit history — and stays silent on the agent-authoring and Neo4j-mapping work its 'When NOT to Use' section routes to other skills. <br>
+- Reliability: Whether the skill reaches the documented API consistently across repeat runs, including checking a store capability before relying on it and carrying the EXPERIMENTAL caveat on metamodel/governance, scoped reads, evidence and audit history. <br>
+- Efficiency: Whether the task is resolved through the Step 1-11 sequence and the reference files without unnecessary steps or context overhead. <br>
 
 Underlying evaluation signals used in this run: <br>
 - `expected_output`: Per-case description of the modules, pipeline calls or configuration the answer should produce. <br>
-- `assertions`: Per-case checks naming the exact identifiers and prefixes the answer must use and the invented ones it must avoid. <br>
-- `should_trigger`: Routing check run in both directions — 6 cases expect the skill to activate and 2 expect it to stay silent. <br>
+- `assertions`: Per-case checks naming the exact identifiers and prefixes the answer must use and the invented or deprecated ones it must avoid. <br>
+- `should_trigger`: Routing check run in both directions — 10 cases expect the skill to activate and 2 expect it to stay silent. <br>
 
 
-
-## Evaluation Results: <br>
-| Dimension | Score | Grade | Type |
-|---|---:|---|---|
-| Overall quality | 92.0 | A | guide-only |
-| Correctness | 95.0 | — | — |
-| Discoverability | 90.0 | — | — |
-| Reliability | 85.0 | — | — |
-| Efficiency | 100.0 | — | — |
 
 ## Skill Version(s): <br>
-0.2.0 (source: frontmatter) <br>
+0.5.0 (source: frontmatter) <br>
 
 

@@ -1,7 +1,7 @@
 # SkillSpector Security Report
 
 **Skill:** embabel-dice  
-**Scanned:** 2026-10-26 18:13:21 UTC  
+**Scanned:** 2026-12-13 12:36:55 UTC  
 
 ## Risk Assessment
 
@@ -11,21 +11,24 @@
 | Severity | LOW |
 | Recommendation | CAUTION |
 
-## Components (11)
+## Components (14)
 
 | File | Type | Lines | Executable |
 |------|------|-------|------------|
-| `SKILL.md` | markdown | 346 | No |
-| `evals/evals.json` | json | 77 | No |
-| `references/entity-resolution.md` | markdown | 151 | No |
-| `references/mcp-exposure.md` | markdown | 48 | No |
-| `references/memory.md` | markdown | 167 | No |
-| `references/metamodel.md` | markdown | 33 | No |
-| `references/modules.md` | markdown | 43 | No |
-| `references/pipeline.md` | markdown | 313 | No |
-| `references/projections.md` | markdown | 217 | No |
-| `references/upstream-state.md` | markdown | 19 | No |
-| `skill-card.md` | markdown | 73 | No |
+| `SKILL.md` | markdown | 443 | No |
+| `evals/evals.json` | json | 113 | No |
+| `references/audit-history.md` | markdown | 103 | No |
+| `references/entity-resolution.md` | markdown | 198 | No |
+| `references/evidence.md` | markdown | 89 | No |
+| `references/mcp-exposure.md` | markdown | 62 | No |
+| `references/memory.md` | markdown | 218 | No |
+| `references/metamodel.md` | markdown | 183 | No |
+| `references/modules.md` | markdown | 67 | No |
+| `references/pipeline.md` | markdown | 463 | No |
+| `references/projections.md` | markdown | 258 | No |
+| `references/scoped-reads.md` | markdown | 142 | No |
+| `references/upstream-state.md` | markdown | 39 | No |
+| `skill-card.md` | markdown | 67 | No |
 
 ## Issues (0)
 
@@ -38,7 +41,7 @@ No security issues detected.
 | Execution | successful |
 | Status | partial |
 | Coverage | 100.0% |
-| Fully inspected | 11 |
+| Fully inspected | 14 |
 | Partially inspected | 0 |
 | Entirely uninspected | 0 |
 
@@ -47,17 +50,31 @@ No security issues detected.
 | Reason / Status | Location | Details |
 |-----------------|----------|---------|
 | reference_missing | `SKILL.md:3-3` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:41-41` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:77-77` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:176-176` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:218-218` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:245-245` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:246-246` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:264-264` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:279-279` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:305-305` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:31-31` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:32-32` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:45-45` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:50-50` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:87-87` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:118-118` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:119-119` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:228-228` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:252-252` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:277-277` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:306-306` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:307-307` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 | reference_missing | `SKILL.md:326-326` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:339-339` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:340-340` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:342-342` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 | reference_missing | `SKILL.md:346-346` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:347-347` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:367-367` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:378-378` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:382-382` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:389-389` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:392-392` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:417-417` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:419-419` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 
 ### Analyzer Statuses
 
