@@ -3,8 +3,8 @@
 Colon-case event names, the 2.x -> 4.x rename maps, the changed event-detail shape, and the
 v4 JavaScript API.
 
-Documents: **htmx 4.0.1**. Notes marked "2.x" describe the older line (npm `latest` is
-`2.0.11`; `4.0.1` is on `next`; the htmx.org website still documents 2.x).
+Documents: **htmx 4.0.2**. Notes marked "2.x" describe the older line (npm `latest` is
+`2.0.11`; `4.0.2` is on `next`; the htmx.org website still documents 2.x).
 
 ## Table of contents
 
@@ -204,8 +204,13 @@ The v4 public API (from the guidance):
 | `htmx.parseInterval(str)` | Parse a time interval to ms |
 | `htmx.registerExtension(name, hooks)` | Register an extension |
 
-The `hx-live` extension adds an `htmx.live` namespace: `take()`, `toggle()`, `attr()`,
-`q()` (alias `$`), `debounce()`, `refresh()`, `forEvent()`, `nextFrame()`.
+The `hx-live` extension adds an `htmx.live` namespace (registered only when the extension
+loads — as of 4.0.2 the assignment lives inside the extension's `init` hook, #4207):
+`take()`, `toggle()`, `q()` (alias `$`), `debounce()`, `refresh()`, `forEvent()`,
+`nextFrame()`. **`attr()` is not on this namespace** — upstream guidance lists it there, but
+the shipped `hx-live.js` does not; `attr` is a member of the per-element expression scope
+inside `hx-live` bindings (alongside `trigger`, `insert`, `matches`, `style`, `data`,
+`aria`, `closest`, `local`).
 
 ## Removed JavaScript API
 

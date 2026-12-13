@@ -2,8 +2,8 @@
 
 The `htmx.config` surface, how config is supplied, and the 2.x -> 4.x config changes.
 
-Documents: **htmx 4.0.1**. Notes marked "2.x" describe the older line (npm `latest` is
-`2.0.11`; `4.0.1` is on `next`; the htmx.org website still documents 2.x).
+Documents: **htmx 4.0.2**. Notes marked "2.x" describe the older line (npm `latest` is
+`2.0.11`; `4.0.2` is on `next`; the htmx.org website still documents 2.x).
 
 ## Table of contents
 

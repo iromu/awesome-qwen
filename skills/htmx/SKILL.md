@@ -14,7 +14,7 @@ description: >
   htmx, add progressive enhancement to existing pages, or upgrade htmx 2 to htmx 4.
 metadata:
   author: "Iván Rodríguez Murillo <wantez@gmail.com>"
-  version: 1.2.0
+  version: 1.3.0
   category: frontend
   tags: [htmx, hypermedia, ajax, server-side, no-javascript, declarative]
 ---
@@ -23,18 +23,21 @@ metadata:
 
 Server-rendered HTML fragments plus htmx attributes. No build step, no client framework.
 
-> **Documents htmx 4.0.1** (released 2026-11-01; patch-only over 4.0.0, so every
-> breaking-change note below still holds). Two version traps matter before you write anything:
+> **Documents htmx 4.0.2** (released 2026-11-18; patch-only over 4.0.1, so every
+> breaking-change note below still holds). Two 4.0.2 changes matter: the legacy `sse-*` /
+> `ws-*` extension attributes are **removed** (use `hx-sse:*` / `hx-ws:*`), and a pending
+> `delay`/`throttle` trigger is now cancelled only by triggers in the **same** `hx-trigger`
+> value, not by `hx-on` handlers. Two version traps matter before you write anything:
 >
 > 1. The npm package is `htmx.org` (there is an old, broken package called `htmx`).
->    Its dist-tags are `latest = 2.0.11` and `next = 4.0.1`, so `@latest` and a bare
+>    Its dist-tags are `latest = 2.0.11` and `next = 4.0.2`, so `@latest` and a bare
 >    `npm install htmx.org` both hand back the **2.x** line. Pin an explicit version.
 > 2. htmx 4 is a ground-up rewrite and is **not** source-compatible with 2.x markup.
 >    Attributes, event names, config keys, headers and the JS API all moved.
 >
 > The published htmx.org website docs still describe the 2.x line, so anything quoted from
 > them is 2.x content. The `master` branch is also still 2.x; v4 lives on the
-> `v4.0.1` tag.
+> `v4.0.2` tag.
 
 ## Instructions
 
@@ -59,8 +62,8 @@ that silently corrupt behaviour.
 ## Quick Start
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.1/dist/htmx.min.js"
-        integrity="sha384-Qp9rdC8H7EqOoX+nR0P3RPG2Noji+qdwJlGpfzwQJsfOpp3sGwIdSP9xO3+UlEhn"
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.2/dist/htmx.min.js"
+        integrity="sha384-6NzMyCdh08UZ4b4M17SJJKQLdDijx4z2IqqKLKD0Q/PzCFQLpFuk3konY0WgqbTy"
         crossorigin="anonymous"></script>
 
 <button hx-post="/clicked" hx-swap="outerHTML">Click Me</button>
@@ -293,8 +296,10 @@ htmx.registerExtension("name", hooks)
 Class helpers were dropped in favour of the platform: use `element.classList` and
 `removeEventListener` (`htmx.on` returns its callback, which is what you pass to it).
 `htmx.defineExtension` became `htmx.registerExtension`. The `hx-live` extension adds an
-`htmx.live` namespace: `take()`, `toggle()`, `attr()`, `q()` (alias `$`), `debounce()`,
-`refresh()`, `forEvent()`, `nextFrame()`.
+`htmx.live` namespace — registered only when the extension loads (4.0.2): `take()`,
+`toggle()`, `q()` (alias `$`), `debounce()`, `refresh()`, `forEvent()`, `nextFrame()`.
+`attr()` is NOT on that namespace; `attr` is provided per element inside `hx-live` binding
+expression scope.
 
 ## Extensions
 
@@ -323,8 +328,8 @@ Include the script; extensions apply page-wide, and no `hx-ext` attribute is nee
 | `hx-alpine-compat.js` | `alpine-compat` | Coexist with Alpine.js |
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.1/dist/htmx.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.1/dist/ext/hx-sse.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.2/dist/htmx.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.2/dist/ext/hx-sse.js"></script>
 <div hx-sse:connect="/events" hx-sse:close="closeEvents">…</div>
 ```
 
@@ -343,7 +348,7 @@ belong to the 1.x legacy directory. `htmax.js` bundles htmx with the popular ext
 
 | Pitfall | Avoidance |
 |---|---|
-| Installed 2.x while writing v4 syntax | `npm install htmx.org` gives `latest` = 2.0.11; pin `@4.0.1` |
+| Installed 2.x while writing v4 syntax | `npm install htmx.org` gives `latest` = 2.0.11; pin `@4.0.2` |
 | Renaming `hx-disable` in the wrong order | Do `hx-disable`→`hx-ignore` **first**, then `hx-disabled-elt`→`hx-disable`; reversing it silently corrupts both |
 | Attributes set on a parent do nothing | v4 needs `:inherited`; or set `implicitInheritance: true` |
 | `hx-delete` lost its form data | v4 `hx-delete`, like `hx-get`, no longer includes enclosing form inputs; add `hx-include="closest form"` |
@@ -360,8 +365,8 @@ Run the shipped checker first to scope the work — it prints clickable `file:li
 suggested fixes and rewrites nothing:
 
 ```bash
-npx htmx.org@4.0.1 upgrade-check -- ./path/to/project
-npx htmx.org@4.0.1 upgrade-check --ext .vue ./path/to/project
+npx htmx.org@4.0.2 upgrade-check -- ./path/to/project
+npx htmx.org@4.0.2 upgrade-check --ext .vue ./path/to/project
 ```
 
 It scans `.html`, `.php`, `.js`, `.ts`, `.jinja`, `.jinja2`, `.j2`, `.erb`, `.hbs` by

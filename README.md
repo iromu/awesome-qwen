@@ -70,7 +70,7 @@ Self-contained capabilities bundling instructions, references, templates, and sc
 
 | Skill | Description | Tags |
 |-------|-------------|------|
-| [htmx](skills/htmx) | Build interactive web UIs with htmx v4.0.1 and declarative AJAX — hx-get, hx-post, hx-trigger, hx-swap, hx-boost, real-time updates, CSS transitions, WebSockets, SSE, inline editing, infinite scroll, active search, progress bars, out-of-band swaps, and the 2.x-to-4.x migration | `htmx` `hypermedia` `ajax` `server-side` `no-javascript` |
+| [htmx](skills/htmx) | Build interactive web UIs with htmx v4.0.2 and declarative AJAX — hx-get, hx-post, hx-trigger, hx-swap, hx-boost, real-time updates, CSS transitions, WebSockets, SSE, inline editing, infinite scroll, active search, progress bars, out-of-band swaps, and the 2.x-to-4.x migration | `htmx` `hypermedia` `ajax` `server-side` `no-javascript` |
 | [agentic-patterns-core](skills/agentic-patterns-core) | 21 agentic design patterns distilled from production — prompt chaining, routing, parallelization, reflection, tool use, planning, multi-agent collaboration, and more | `agentic` `patterns` `architecture` |
 | [agentic-patterns-extra](skills/agentic-patterns-extra) | 194 agentic AI patterns across 8 categories — context management, multi-agent coordination, reliability, security, feedback loops, and learning | `agentic` `patterns` `catalogue` |
 | [agentic-patterns-research](skills/agentic-patterns-research) | Research-backed techniques and production-proven architectures for reliable, safe, and cost-effective agents | `agentic` `research` `best-practices` |

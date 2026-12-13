@@ -2,8 +2,8 @@
 
 Attribute surface for writing htmx-powered HTML, plus the 2.x -> 4.x attribute changes.
 
-Documents: **htmx 4.0.1**. Where a note says "2.x" it describes the older line (npm
-`latest` is still `2.0.11`; `4.0.1` is on `next`; the htmx.org website still documents 2.x).
+Documents: **htmx 4.0.2**. Where a note says "2.x" it describes the older line (npm
+`latest` is still `2.0.11`; `4.0.2` is on `next`; the htmx.org website still documents 2.x).
 
 ## Table of contents
 
@@ -80,8 +80,10 @@ Trigger modifiers: `once`, `changed`, `delay:<time>`, `throttle:<time>`, `from:<
 Special events: `load`, `revealed`, `intersect` (options `root:<sel>`, `threshold:<float>`,
 and — since 4.0.1 — `from:<sel>`). Polling: `hx-trigger="every 2s"`; the polling filter form
 `every 2s [cond]` is honoured as of 4.0.1 (it was silently ignored in 4.0.0). Multiple
-triggers are comma-separated. Any trigger cancels a pending `delay`/`throttle` on the same
-element (4.0.1, matching 2.x), and `hx-trigger` works on boosted elements as of 4.0.1.
+triggers are comma-separated. As of 4.0.2 a pending `delay`/`throttle` is cancelled **only
+by triggers in the same `hx-trigger` value** — `hx-on` handlers do not cancel it (4.0.1 was
+broader: any trigger on the same element cancelled it, matching 2.x). `hx-trigger` works on
+boosted elements as of 4.0.1.
 
 ```html
 <input hx-get="/search" hx-trigger="input changed delay:500ms, keyup[key=='Enter']"

@@ -3,8 +3,8 @@
 The shipped extension inventory, the `htmx.registerExtension()` authoring shape, the
 whitelist-name gotcha, and the SSE/WS attribute migrations.
 
-Documents: **htmx 4.0.1**. Notes marked "2.x" describe the older line (npm `latest` is
-`2.0.11`; `4.0.1` is on `next`).
+Documents: **htmx 4.0.2**. Notes marked "2.x" describe the older line (npm `latest` is
+`2.0.11`; `4.0.2` is on `next`).
 
 ## Table of contents
 
@@ -41,7 +41,7 @@ Files under `src/ext/` (built to `dist/ext/`). The "Registers as" column is the 
 | `hx-sse.js` | `sse` | Stream HTML with `text/event-stream` (SSE) |
 | `hx-ws.js` | `ws` | Stream HTML and send data over WebSockets |
 | `hx-browser-indicator.js` | `browser-indicator` | Show the browser tab's own spinner |
-| `hx-live.js` | `hx-live` | DOM-based reactive scripting (`htmx.live` namespace) |
+| `hx-live.js` | `hx-live` | DOM-based reactive scripting (`htmx.live` namespace; registered only when this extension loads) |
 | `hx-pending.js` | `hx-pending` | Show custom content during requests |
 | `hx-prompt.js` | `hx-prompt` | Restores 2.x's `hx-prompt` attribute |
 | `hx-preload.js` | `preload` | Preload on hover or other triggers |
@@ -143,7 +143,11 @@ handles a `<template hx type="<type>">` element in a response (as `hx-upsert.js`
 ## SSE and WS attribute migrations
 
 The streaming extensions renamed their 2.x attributes (from `upgrade-check.py`
-`EXT_ATTR_RENAMES`). Use the colon form in 4.x.
+`EXT_ATTR_RENAMES`). Use the colon form in 4.x — and only the colon form: 4.0.0/4.0.1
+still accepted the legacy `sse-connect` / `sse-close` / `ws-connect` / `ws-send` spellings
+as deprecated aliases (console warning; `hx-ws` auto-rewrote them), but **4.0.2 removed
+them entirely** (#4218). `upgrade-check.py` at 4.0.2 reports them as "removed — use
+hx-sse:connect" etc., not "rename to".
 
 | 2.x attribute | 4.x | Notes |
 |---------------|-----|-------|
