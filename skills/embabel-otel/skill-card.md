@@ -56,6 +56,6 @@ Reported benchmark dimensions: <br>
 Overall: 93.2/100 (Grade: A) | Skill Type: guide-only. Non-blocking findings: 5 (1 medium — no 'version' frontmatter field; low — description length 387 chars, no '## Purpose' section, no documented limitations, no troubleshooting section).
 
 ## Skill Version(s): <br>
-2.0.0 (source: frontmatter) <br>
+2.0.1 (source: frontmatter) <br>
 
 

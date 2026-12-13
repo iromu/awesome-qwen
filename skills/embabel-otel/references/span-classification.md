@@ -36,12 +36,16 @@ Each exporter classifies a span into a backend-agnostic **category** (shared `Ob
 
 ## Span Enrichment
 
-Each exporter adds a type attribute at export time via `DelegatingSpanData`:
+Each exporter adds attributes at export time via `DelegatingSpanData`:
 
 - **Langfuse**: `langfuse.observation.type` (e.g., `agent`, `generation`, `tool`)
-- **LangSmith**: `langsmith.span.kind` (e.g., `llm`, `chain`, `tool`)
+- **LangSmith**: `langsmith.span.kind` (e.g., `llm`, `chain`, `tool`); since **0.6.0** it also mirrors
+  every `embabel.*` attribute to `langsmith.metadata.embabel.*` — LangSmith only surfaces custom span
+  data under the `langsmith.metadata.*` prefix, so without the mirror the domain attributes (action
+  result, tool status, rag query, …) are silently dropped on ingestion. `input.value`/`output.value`
+  and `gen_ai.prompt`/`gen_ai.completion` are read natively and left untouched.
 
-This happens lazily at `export()` time — spans are wrapped in a `DelegatingSpanData` that returns the enriched attributes. If a span already has the type attribute, it is passed through unchanged (no double-enrichment).
+This happens lazily at `export()` time — spans are wrapped in a `DelegatingSpanData` that returns the enriched attributes. A span that already carries the type attribute keeps it (no double-typing); the 0.6.0 metadata mirror applies regardless.
 
 ## Embabel-Only Mode
 

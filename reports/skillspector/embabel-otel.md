@@ -1,41 +1,31 @@
 # SkillSpector Security Report
 
 **Skill:** embabel-otel  
-**Scanned:** 2026-10-08 04:22:59 UTC  
+**Scanned:** 2026-12-13 10:36:13 UTC  
 
 ## Risk Assessment
 
 | Metric | Value |
 |--------|-------|
-| Score | 19/100 |
+| Score | 8/100 |
 | Severity | LOW |
 | Recommendation | CAUTION |
 
-## Components (4)
+## Components (5)
 
 | File | Type | Lines | Executable |
 |------|------|-------|------------|
-| `SKILL.md` | markdown | 156 | No |
+| `SKILL.md` | markdown | 157 | No |
 | `references/langfuse-properties.md` | markdown | 46 | No |
 | `references/langsmith-properties.md` | markdown | 46 | No |
-| `references/span-classification.md` | markdown | 48 | No |
+| `references/span-classification.md` | markdown | 52 | No |
+| `skill-card.md` | markdown | 61 | No |
 
-## Issues (9)
-
-### 🟡 MEDIUM: SQP-2
-
-**Location:** `SKILL.md:87–121`  
-**Confidence:** 62%  
-
-**Message:** Skill instructs configuring trace export to third-party SaaS endpoints (https://cloud.langfuse.com, https://api.smith.langchain.com) that transmit Embabel/GenAI span data — which typically contains user prompts, model completions, and tool arguments — off the host, with no warning or confirmation step about this data egress or its privacy/compliance implications.
-
-**Remediation:** Add an explicit warning near Step 2 (and mirror it in the Step 4 verification checklist) stating that enabling an exporter sends span attributes containing prompt/response and tool I/O to the configured endpoint, that `embabel-only` filters span *selection* and not span *content*, and instruct the user to confirm the endpoint is an approved destination and to disable or redact sensitive attributes before enabling export in production.
-
----
+## Issues (5)
 
 ### 🟡 MEDIUM: E1
 
-**Location:** `SKILL.md:102`  
+**Location:** `SKILL.md:103`  
 **Confidence:** 50%  
 
 **Message:** External Transmission
@@ -46,7 +36,7 @@
 
 ### 🟡 MEDIUM: E1
 
-**Location:** `SKILL.md:118`  
+**Location:** `SKILL.md:119`  
 **Confidence:** 50%  
 
 **Message:** External Transmission
@@ -88,39 +78,6 @@
 
 ---
 
-### 🟡 MEDIUM: SQP-2
-
-**Location:** `references/langfuse-properties.md:11–42`  
-**Confidence:** 55%  
-
-**Message:** Documentation of the trace-export feature omits any privacy/data-disclosure warning that enabling it transmits trace/span data (which for an LLM agent typically includes prompts, completions and tool I/O) to a third-party endpoint, with the public cloud endpoint as the default.
-
-**Remediation:** Add a "Privacy / Data Handling" note stating that enabling the exporter ships full span data (potentially including prompts, model outputs and metadata) to the configured endpoint, that the default endpoint is a third-party SaaS (EU or US region), and advise users to confirm data-retention/DPA terms and to use `embabel-only: true` and/or a self-hosted endpoint for sensitive workloads.
-
----
-
-### 🟡 MEDIUM: SQP-2
-
-**Location:** `references/langsmith-properties.md:10–42`  
-**Confidence:** 55%  
-
-**Message:** Reference documents default-on export of trace data (and the API key) to a third-party external endpoint without any privacy/data-egress warning
-
-**Remediation:** Add a short 'Data egress / privacy' note next to the property table stating that (a) enabling the exporter transmits span attributes — which may embed prompt, completion, and other user-derived content — to the configured endpoint, (b) `endpoint` defaults to a third-party hosted URL and should be pointed at the EU/APAC or self-hosted endpoint when data-residency or confidentiality requires it, and (c) recommend `embabel-only: true` to limit the volume of exported spans. Also add a warning that `api-key` must be supplied via an environment variable or secret manager (never committed) and note that the example at L30 relies on `${LANGSMITH_API_KEY}` expansion, which must not be logged or echoed.
-
----
-
-### 🟢 LOW: SQP-2
-
-**Location:** `references/langfuse-properties.md:44–46`  
-**Confidence:** 50%  
-
-**Message:** Credential handling is documented (public/secret key required, HTTP Basic Auth with Base64) without any warning about protecting the secret key.
-
-**Remediation:** State that `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` must be supplied via a secret manager or environment injection (never hard-coded or committed), that Base64 Basic-Auth credentials provide no confidentiality without TLS, and warn that debug/startup logs should not print the resolved `secret-key` value.
-
----
-
 ## Inspection Completeness
 
 | Metric | Value |
@@ -128,7 +85,7 @@
 | Execution | successful |
 | Status | partial |
 | Coverage | 100.0% |
-| Fully inspected | 4 |
+| Fully inspected | 5 |
 | Partially inspected | 0 |
 | Entirely uninspected | 0 |
 
@@ -136,7 +93,7 @@
 
 | Reason / Status | Location | Details |
 |-----------------|----------|---------|
-| reference_missing | `SKILL.md:83-83` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:84-84` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 
 ### Analyzer Statuses
 
@@ -149,10 +106,10 @@
 | no_applicable_files | `mcp_least_privilege` | No files matched this analyzer's applicability contract. |
 | completed | `mcp_rug_pull` |  |
 | completed | `mcp_tool_poisoning` |  |
-| completed | `meta_analyzer` |  |
-| completed | `semantic_developer_intent` |  |
-| completed | `semantic_quality_policy` |  |
-| completed | `semantic_security_discovery` |  |
+| disabled_by_configuration | `meta_analyzer` | Analyzer was disabled by the requested configuration. |
+| disabled_by_configuration | `semantic_developer_intent` | Analyzer was disabled by the requested configuration. |
+| disabled_by_configuration | `semantic_quality_policy` | Analyzer was disabled by the requested configuration. |
+| disabled_by_configuration | `semantic_security_discovery` | Analyzer was disabled by the requested configuration. |
 | completed | `static_patterns_agent_snooping` |  |
 | completed | `static_patterns_anti_refusal` |  |
 | completed | `static_patterns_data_exfiltration` |  |
@@ -175,3 +132,5 @@
 - **Executable Scripts:** No
 
 *Generated by SkillSpector v2.12.0*
+
+<!-- scan_skills.sh: static report (NO_LLM=1) -->

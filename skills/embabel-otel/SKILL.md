@@ -7,7 +7,7 @@ description: >-
   LangSmith config, span enrichment, embabel-only mode, OpenTelemetry exporter setup, agent tracing.
 metadata:
   author: "Iván Rodríguez Murillo <wantez@gmail.com>"
-  version: 2.0.0
+  version: 2.0.1
   category: observability
   tags: [opentelemetry, langfuse, langsmith, embabel, spring-boot, tracing, otel]
 ---
@@ -51,30 +51,31 @@ application to export Embabel Agent traces to Langfuse and/or LangSmith.
 <dependency>
     <groupId>com.quantpulsar</groupId>
     <artifactId>opentelemetry-exporter-embabel</artifactId>
-    <version>0.5.0</version>
+    <version>0.6.0</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```groovy
-implementation 'com.quantpulsar:opentelemetry-exporter-embabel:0.5.0'
+implementation 'com.quantpulsar:opentelemetry-exporter-embabel:0.6.0'
 ```
 
 ### With Embabel Agent
 
-If using Embabel Agent, add both dependencies:
+If using Embabel Agent, add both dependencies (the starter version tracks your `embabel-agent`
+line — currently 1.5.x; do not pin it to the old 0.3.x line):
 
 ```xml
 <dependency>
     <groupId>com.embabel.agent</groupId>
     <artifactId>embabel-agent-starter-observability</artifactId>
-    <version>0.3.4-SNAPSHOT</version>
+    <version>${embabel-agent.version}</version>
 </dependency>
 <dependency>
     <groupId>com.quantpulsar</groupId>
     <artifactId>opentelemetry-exporter-embabel</artifactId>
-    <version>0.5.0</version>
+    <version>0.6.0</version>
 </dependency>
 ```
 
