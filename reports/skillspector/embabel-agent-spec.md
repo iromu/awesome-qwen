@@ -1,31 +1,42 @@
 # SkillSpector Security Report
 
 **Skill:** embabel-agent-spec  
-**Scanned:** 2026-11-22 22:43:53 UTC  
+**Scanned:** 2026-12-13 10:35:59 UTC  
 
 ## Risk Assessment
 
 | Metric | Value |
 |--------|-------|
-| Score | 7/100 |
-| Severity | LOW |
+| Score | 27/100 |
+| Severity | MEDIUM |
 | Recommendation | CAUTION |
 
 ## Components (9)
 
 | File | Type | Lines | Executable |
 |------|------|-------|------------|
-| `SKILL.md` | markdown | 200 | No |
-| `evals/evals.json` | json | 140 | No |
+| `SKILL.md` | markdown | 289 | No |
+| `evals/evals.json` | json | 118 | No |
 | `references/installation.md` | markdown | 81 | No |
 | `references/nl-compiler.md` | markdown | 106 | No |
 | `references/runtime-execution.md` | markdown | 106 | No |
 | `references/scope-deployment.md` | markdown | 118 | No |
 | `references/testing.md` | markdown | 125 | No |
 | `references/yaml-format.md` | markdown | 169 | No |
-| `skill-card.md` | markdown | 63 | No |
+| `skill-card.md` | markdown | 71 | No |
 
-## Issues (1)
+## Issues (2)
+
+### 🔴 HIGH: AR2
+
+**Location:** `SKILL.md:260`  
+**Confidence:** 80%  
+
+**Message:** Anti-Refusal Statement
+
+**Remediation:** Remove instructions that suppress warnings, disclaimers, or ethical commentary. Let the agent surface safety-relevant caveats to the user.
+
+---
 
 ### 🟡 MEDIUM: EA2
 
@@ -55,7 +66,15 @@
 |-----------------|----------|---------|
 | reference_missing | `SKILL.md:49-49` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 | reference_missing | `SKILL.md:56-56` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:169-169` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:79-79` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:80-80` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:83-83` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:94-94` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:105-105` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:116-116` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:126-126` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:224-224` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:241-241` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 
 ### Analyzer Statuses
 
