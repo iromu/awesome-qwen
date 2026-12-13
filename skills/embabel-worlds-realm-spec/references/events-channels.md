@@ -38,7 +38,7 @@ route.
 |---|---|---|
 | `type` | yes | A type whose `parents` includes `Signal`. |
 | `webhook.signature` | yes | Signature scheme the host's built-in verifiers handle. |
-| `webhook.signature-secret` | conditional | Env-var name holding the shared secret. Required for any non-`none` scheme. Conventional realms only: a captured realm's webhook channel names a declared credential instead. |
+| `webhook.signature-secret` | conditional | Env-var name holding the shared secret — **must be a `variable` the realm's own `keys.yml` declares** (a realm names only its own keys; any other name is refused at load). Required for any non-`none` scheme. Conventional realms only: a captured realm's webhook channel names a declared credential in `signature.credential` instead. |
 | `webhook.tenancy` | yes | Strategy for routing the inbound webhook to a world. |
 | `webhook.mapping` | yes | Type-property → JSONPath. Every required property of the `Signal` parent (`id`, `occurredAt`, `sourceKind`, `sourceId`) must be covered. |
 | `webhook.tier-when` | no | Tier-override map. Each value is a Jinja boolean expression against the parsed payload; first true wins. |
@@ -196,9 +196,9 @@ host rejects a second world using the same provider credential. An unknown `type
 reported against the file and that channel is skipped; the realm's other content
 loads.
 
-**Channel sources and consumers (captured):** declare them in `data-pipes.yml`. A
-source names its stream and event type; a consumer names a captured handler the owner
-separately approves. A declaration creates no grant. Use
-`gateway.channel.publish` (docker) or `ctx.gateway.channel.publish` (wasm) to
-publish; keep `streamId`, `eventId` and payload stable on retry — the journal matches
-a retry on those.
+**Channel sources and consumers (captured):** declare them in `data-pipes.yml` (or as
+`connecting` sources/consumers in `realm.ts`). A source names its stream and event
+type; a consumer names a captured handler the owner separately approves. A
+declaration creates no grant. Use `gateway.channel.publish` or
+`ctx.gateway.channel.publish` to publish; keep `streamId`, `eventId` and payload
+stable on retry — the journal matches a retry on those.

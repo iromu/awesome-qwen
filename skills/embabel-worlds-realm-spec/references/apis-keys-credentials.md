@@ -25,7 +25,8 @@ testable without a container.
 | `name` | recommended | Gateway namespace — `gateway.<name>.*`. **Always set this** in published realms. |
 | `type` | no | `openapi` (default) or `graphql`. |
 | `auth` | no | `none` (default), `bearer`, `api-key`, `oauth2`. |
-| `token-env` | with bearer / api-key | Env-var or credential-store key. **Deprecated** in favour of a `keys.yml` entry (conventional) or a declared `credential:` (captured). |
+| `token-env` | with bearer / api-key | The name of the key holding the token — **it must be a `variable` the realm's own `keys.yml` declares**. **Deprecated** in favour of a `keys.yml` entry (conventional) or a declared `credential:` (captured). |
+| `token-optional` | no | `true` when the API also works without its token: the `token-env` key is sent when set, and the API is called without it when not, rather than skipped as inert. Default `false`. Covers `token-env` only — a `${VAR}` in `headers` is still required. |
 | `headers` | no | Custom HTTP headers; values support `${VAR}` interpolation. |
 | `oauth2` | with `auth: oauth2` | OAuth2 config (below). |
 | `tags` | no | Allowlist of OpenAPI tag names — filters WHICH OPERATIONS become tools, using the spec's own tag names. |
@@ -81,10 +82,29 @@ want to pin a specific subset of operations without depending on a moving public
     X-RapidAPI-Host: weatherapi-com.rapidapi.com
 ```
 
+**A realm names only its own keys.** A conventional realm's `token-env` and
+`webhook.signature-secret` may name only a `variable` its own `keys.yml` declares, so
+a realm cannot reach a key the owner stored for another realm or the host's own
+environment by guessing its name. Any other name is refused at load, naming the field
+and the undeclared variable.
+
+**An optional token.** Some APIs work without a key and better with one.
+`token-optional: true` says so: when the `token-env` key is set it is sent as `auth`
+says; when it is not, the entry still loads and is called without it, and it is never
+reported inert or unconnected. Declare the variable in `keys.yml` as for any other
+key. An agent calling on its own account sends its own key or none, never the owner's.
+
 Missing credentials mean the entry is skipped at world load with a logged warning; the
 API never appears in the gateway. A captured realm's API operations read only the
 owner's wallet, through the credential the owner bound, and never fall back to the
 process environment.
+
+**Server URL strictness differs by profile.** A vendored document's server may be plain
+`http` (a local demo stack at `http://localhost:8069` is the usual case) and a
+conventional realm's entries are called at that URL as written. The captured profile is
+stricter: its gateway calls one `https` origin on port 443, or a plaintext origin the
+operator lists — a captured realm (or a host that calls every API through that gateway)
+refuses any other server.
 
 ### OAuth2
 

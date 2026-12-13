@@ -1,5 +1,12 @@
 # `types/` — dynamic type definitions
 
+> **New realms declare types in the `types` record of `realm.ts`** (the host reads the
+> evaluated record directly, without YAML or decorator generation; fragments may be
+> imported and merged — `realm-ts.md`, `REALM_COMPOSITION.md`). The YAML and decorator
+> forms below describe existing **legacy** realms; in a realm with `realm.ts` they are
+> ignored. Property objects in `realm.ts` also carry `unit`, `currency` and `format`
+> (property measures — money and measures state their currency or unit).
+
 Custom input/output types for actions, signal types, and the data dictionary in general.
 A type with `parents:` inherits properties from its parent types (JVM-known host types
 or other realm-declared types).
@@ -218,3 +225,18 @@ See VIRTUAL_CYPHER.md §5.2–5.3 (raw docs) for the full contract.
 For large/volatile collections, don't mirror — **virtual-join**. Declare
 `virtualJoins:` on the type and a producer in `producers/`. See
 `virtual-joins-producers.md`.
+
+## Cross-realm presence, and ontologies in
+
+- **`requires`** (proposed, `REALM_REQUIREMENTS.md`): a realm that needs another
+  realm's labels present says so with a version range. It declares presence only — it
+  grants nothing and does not change how labels compose.
+- **Open standards** (`OPEN_STANDARDS.md`): an OWL/RDFS ontology can be **imported**
+  into types, edges and DERIVE rule sets (schema mode), a terminology like the Gene
+  Ontology can become one type and its rows (terminology mode), and a realm's schema
+  can go back out as OWL. Every imported object lands in a mapping report as exact,
+  inferred, noted or refused by name — nothing is dropped silently. **Import, never
+  conform**: the realm keeps its own vocabulary.
+- **Binding realms** (`BINDING_REALMS.md`, proposal): the ontology in one realm, the
+  binding to a system in another — one ontology, many bindings, versioning on
+  different clocks.

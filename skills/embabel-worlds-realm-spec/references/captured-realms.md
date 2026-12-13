@@ -1,23 +1,23 @@
-# Captured realms — `realm.ts` with `defineRealm`
+# Captured realms — `realm.ts` with `execution: "captured"`
 
 A captured realm runs from a copy the owner admitted, and **every capability is its
-own owner approval**. Write it as one `realm.ts` with `defineRealm` and let
-`realm-synth` generate the files and the handler types
-(`--types .embabel/realm.d.ts`). The full contract is
-`raw/realm-spec-docs/TYPESCRIPT_REALMS.md` — this file is the routing map and the
-gotchas.
+own owner approval**. Declare it as `realm.ts` — the host **evaluates the file
+directly**; there is no synthesis step and no generated declaration files (the old
+`realm-synth` flow is gone). The full contract is
+`raw/realm-spec-docs-9af3891/TYPESCRIPT_REALMS.md` — this file is the routing map
+and the gotchas; the declaration format itself is `realm-ts.md`.
 
 Use `defineRealm` in place of `satisfies Realm`: under it, a goal, producer, lens,
 channel or consumer naming a handler the realm does not declare is a **compile
-error**. Synth refuses an undeclared handler everywhere a realm names one. A realm
-with no `handlers` block declares none, so every handler name in it is refused. An
-undeclared goal `input` or `output` type is a warning (another realm may declare it);
-if nothing does, the host drops the goal.
+error**. A realm with no `handlers` block declares none, so every handler name in it
+is refused. An undeclared goal `input` or `output` type is a warning (another realm
+may declare it); if nothing does, the host drops the goal. Both are SDK conveniences —
+the host re-checks everything regardless.
 
-Check the realm against the host it will run on with `--profile reference-wasm` (or a
-JSON profile for another host). It warns about conventional `actions`, `events` and
-`webhooks` in a captured realm (which the reference host does not load), and refuses
-`layers`.
+Validate with `realm_validate`, and judge the realm for a concrete host with
+`realm-validate --host worlds|shinar` (see `validation-ci.md`). Conventional
+`actions`, `events` and `webhooks` in a captured realm are warned about, not loaded,
+and `layers` is refused.
 
 ## Credentials
 
@@ -70,8 +70,8 @@ producers: {
 
 ## Graph reads are `ctx.gateway.cypher.query`, under their own approval
 
-The generated types type API and GraphQL namespaces and `ctx.gateway.channel`, and
-leave `ctx.gateway.cypher` as `unknown` — give it a type in the handler:
+The SDK types API and GraphQL namespaces and `ctx.gateway.channel` by inference, and
+leaves `ctx.gateway.cypher` as `unknown` — give it a type in the handler:
 
 ```ts
 type CypherGateway = {
@@ -97,12 +97,34 @@ const { rows } = await (ctx.gateway as unknown as CypherGateway).cypher.query({
 - Read the owner's own views through `queries: { views: [{ alias, view }] }`; each
   alias is its own approval.
 
+## Model access is the `model` capability, not `gateway.ai`
+
+A captured handler has **no `gateway.ai`** — that surface belongs to the conventional
+code-mode sandbox. Declare `capabilities: ["model"]` in `realm.ts` and ask the owner's
+model with `ctx.call("ai_complete", { prompt, role, skills, maxOutputTokens })`; the
+owner grants the model at admission and may grant none, so keep the realm working
+without it. Roles are `cheap` / `workhorse` / `best` — the realm names a role, never a
+model. Full contract and refusal codes: `realm-ts.md` §the model call.
+
+Two more realm-side calls exist when the host lists them: `ctx.call("agent_wake", …)`
+(one run of this realm's own agent's function routine) and
+`ctx.call("invocation_caller")` (who caused the invocation). Knowledge recall/forget
+(`ctx.knowledge.*`) is available to every handler — see `realm-ts.md` §knowledge.
+
+## Agents and skills in `realm.ts`
+
+A captured realm declares agents in its `realm.ts` `agents` field (keyed by `name`;
+each entry is the same agent document as an `agents/<name>.yml` file, and its `prompt`
+and `spec.module` name files under `agents/`), and shipped skills in its `skills`
+list — skill content is captured and remains subject to model-call approval.
+
 ## Apps
 
 Browser apps run sandboxed with **no network** (see `agents-personas.md` §`apps/`).
-Synth refuses an app naming a handler the realm does not declare. The host operator
-sets the size limits (reference defaults: 10 MiB page, 16 resources, 10 MiB per
-resource and in total); for larger limits raise synth's with `--app-limit 32MiB`.
+Declare each page under the `realm.ts` `apps` entry with the handlers it may call;
+host validation refuses an app naming a handler the realm does not declare. The host
+operator sets the size limits (reference defaults: 10 MiB page, 16 resources, 10 MiB
+per resource and in total).
 
 ## Writes go through a proposal, never directly
 
@@ -127,6 +149,7 @@ and payload stable on retry.
   output types), channels, and handlers instead.
 - Legacy Realm StepSpecs and MCP subprocess registrations.
 - `layers` — refused.
+- `gateway.ai` — the model call via `capabilities: ["model"]` is the captured path.
 
-The migration contract is in `raw/realm-spec-docs/` (HOSTED_EXECUTION.md, not
-cloned — fetch from the repo if needed).
+The hosted-execution contract (admission, captured profiles, budgets) is
+`raw/realm-spec-docs-9af3891/HOSTED_EXECUTION.md`.

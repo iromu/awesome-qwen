@@ -2,9 +2,12 @@
 
 Action specifications — YAML files that define executable operations. The host's
 planner picks them by their declared input/output types and runs them as GOAP actions.
-The `stepType` discriminator selects the shape; the framework resolves either a
-registered short name (`action`, `goal`) or a fully-qualified class name
-(`com.example.MyCustomActionSpec`) to an `ActionSpec` class on the classpath.
+The `stepType` discriminator selects the shape. Its value is an identifier the realm
+writes: either a registered short name (`action`, `goal`) **or a host-extension
+identifier spelled like a fully-qualified class name**
+(`com.example.MyCustomActionSpec`). The identifier is an opaque string to the realm;
+how a host maps it to a shape is the host's. **A host refuses an identifier it does
+not recognise, naming the file.**
 
 | `stepType` value | Shape |
 |---|---|
@@ -46,7 +49,7 @@ Fields: `name`, `description`, `llm` (LlmOptions, optional), `inputTypeNames`,
 
 ## LLM-judged signals — `AttentionVerdict`
 
-LLM-judged attention rules are vanilla `stepType: action` PromptedActionSpecs whose
+LLM-judged attention rules are plain `stepType: action` prompted actions whose
 output is an `AttentionVerdict` (a typed `{reason, confidence, tier}` value) and which
 declare `nullable: true` so the LLM can return null = "skip". The host provides a
 generic wrap action that lifts `(AttentionVerdict, Signal)` to `AttentionCandidate`,

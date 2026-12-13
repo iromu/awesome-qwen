@@ -55,11 +55,28 @@ nothing running.
 | Option | Meaning |
 |---|---|
 | `--with <dir>` | a realm installed beside this one; repeatable |
+| `--host <host>` | the host to judge the realm for: `worlds` (default), or `shinar` — an embedded host whose loader adds rules of its own (a vendored API's server must be `https` on port 443; a `materialized` view must name its `outputLabel`) |
 | `--json` | the report as JSON: `realm`, `ok`, `passed`, `errors`, `warnings`, `notes`, `problems[]` with `severity`, `message`, `suggestion`, `location` |
 | `--strict` | fail on warnings as well as errors |
 
 Exit status `0` passes, `1` does not (an error, or a warning under `--strict`), `2`
 could not validate. A note never fails.
+
+### Quality audit — `embabel realm audit`
+
+`REALM_QUALITY.md` is the bar a realm is brought to before it is called finished:
+rule-by-rule (MUST/SHOULD) on what a model is shown of each type, property, key,
+relationship, pushdown, view and name. The **checked** rules are scored from the
+realm's files:
+
+```bash
+embabel realm audit .                         # this realm's score and every finding
+embabel realm audit ~/realms                  # every checkout in a directory
+embabel realm audit . --json --fail-under 80  # for CI
+```
+
+Rules marked *review* need a person who knows the source (whether a filter really
+narrows, whether a description is true) — both count.
 
 ## Installation
 

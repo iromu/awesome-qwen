@@ -36,7 +36,7 @@ sweeps:
 | `routing` | no | What to ask this agent about, for a host that routes questions to colleagues. |
 | `persona` | no | A personality the host has, or one this realm ships, named `<realm>/<slug>`. |
 | `conversation` | no | How the agent is talked to (below). |
-| `routines[]` | no | The work it does without being asked. `match` (signal), `schedule` (cron), or both. `spec.kind`: `typescript`, or `function` to target a manifest-declared Realm Function. |
+| `routines[]` | no | The work it does without being asked. `match` (signal), `schedule` (cron), or both. `spec.kind`: `typescript`, or `function` to target a Realm Function — declared in a legacy manifest, or in the `handlers` record of `realm.ts` (a captured realm declares its agents in the realm.ts `agents` field; each entry is the same document as this file, and its `prompt` and `spec.module` name files under `agents/`). |
 | `duties[]` | no | Conditions it keeps true, each naming the view, lens or DERIVE label that should hold. *Forward-looking.* |
 | `sweeps[]` | no | Cold materializations it keeps filled, each naming a view of this realm's. |
 | `state` | no | Only `retired`, to withdraw an agent the realm used to ship. |
@@ -143,6 +143,20 @@ A routine reacts through the typed `gateway.*` surface — read with
 `gateway.notifications.createNotification`. Reads are always safe; **guard every
 external effect with `if (!dryRun)`**.
 
+### Function routines and wakes
+
+A routine targeting a Realm Function receives a **trigger-discriminated** input in
+three variants: `{trigger: "signal", signal: {id, typeName, subject, occurredAt,
+source, properties}}`, `{trigger: "cron", firedAt}` and — new —
+`{trigger: "wake", wokenAt, reason}` for a run the realm asked for through
+`ctx.call("agent_wake", { agent, routine, reason })` (reason ≤ 200 chars, the waking
+handler's text). A routine may declare both `match` and `schedule`. Immediately
+before every dispatch the host validates the complete input against the function's
+schema; invalid input records a failed dispatch and guest code does not run. The host
+assembles **no model prompt** for a function routine's run, and the run is made **as
+the agent**. Transport, thread, connector, `worldId` and principal details never
+appear in any variant.
+
 ## `decorations/` — scheduled KG node enrichment
 
 A realm drives enrichment of nodes already in the graph by binding a realm-declared
@@ -188,11 +202,14 @@ read-only from the user's perspective and refreshed whenever the realm is update
   browser.
 
 > Captured realms: browser apps run sandboxed with **no network**. Declare each page
-> under `apps` with the handlers it may call; the page reaches the realm only through
-> `realm.call(handler, args)`. One `realm.call` at a time — `await` each before the
-> next. No `fetch`, sockets, or remote scripts/styles/images/fonts; bundle everything
-> and declare CSS/JS under `resources` (`apps/<page>.assets/`), embedding images and
-> fonts as `data:` URLs.
+> under the `realm.ts` `apps` entry (or, for a realm with no `realm.ts`, an
+> `apps/<page>.app.json` declaration) with the handlers it may call; the page reaches
+> the realm only through `realm.call(handler, args)`. One `realm.call` at a time —
+> `await` each before the next. No `fetch`, sockets, or remote scripts/styles/images/
+> fonts; bundle everything and declare CSS/JS under `resources`
+> (`apps/<page>.assets/`), embedding images and fonts as `data:` URLs. The reference
+> host does not read a conventional `apps/` directory or an `.app.json` file beside a
+> `realm.ts`.
 
 ## `personalities/` — voices
 
@@ -323,3 +340,27 @@ itself.
 
 `action.chatInput` lands in the asking surface's input box when clicked — pre-typed,
 not pre-sent, so the question stays the user's to edit.
+
+## Proposed capabilities — agent sessions and deliveries
+
+Both are **proposed** (contract version 1; no host implements them yet). A host that
+does advertises `"agent-sessions/1"` (and `"deliveries/1"`) in `ctx.host.capabilities`;
+a realm uses the calls only when it sees the advertisement — on any other host
+`ctx.call` with those names is refused like any unknown name.
+
+- **Agent sessions** (`AGENT_SESSIONS.md`): a realm can *cause* work — ask one of the
+  owner's agents to start on one of its items, feed a running run, stop one, and hear
+  what happens. The mechanism is **committed intents**: the realm writes the intent
+  into its own store in the same transaction as the change it belongs to; the host
+  collects committed intents after the invocation ends, decides once, and answers
+  through intent handlers the realm declares (read / settle / release). Calls:
+  `actor_list`, `actor_run_read`, `actor_intent`. The realm never renders a
+  transcript and never sees a path; confirmations stay with the host.
+- **Deliveries** (`DELIVERIES.md`): take a crew's reviewed work to **one draft pull
+  request** on the owner's code host. `delivery_integrate` / `delivery_discard` /
+  `delivery_publish` / `delivery_ready` / `delivery_update` / `delivery_status` /
+  `delivery_close`. Three rules: receipts come only from the host (read from a bound
+  run's own transcript — no call writes one); **only the owner opens the PR**
+  (publishing raises the owner's confirmation for that delivery and exact head);
+  "ready" means gated (the host marks ready only where the base branch requires the
+  `shipyard/gate` check).

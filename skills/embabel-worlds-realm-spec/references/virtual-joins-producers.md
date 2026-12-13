@@ -114,9 +114,17 @@ is starved).
 # producers/warehouse.yml — relational source
 - name: ordersByCustomer
   kind: sql
-  datasource: warehouse
+  datasource: warehouse           # an entry of the realm's sql/datasources.yml,
+                                  # or of the world's config/sql/datasources.yml
   query: "SELECT id, customer_email, total FROM orders WHERE customer_email IN (:keys)"
 ```
+
+A `kind: sql` producer's `datasource` names an entry of the realm's
+`sql/datasources.yml` (or of the world's own `config/sql/datasources.yml`, for a
+database the owner connected). **A realm names only its own keys**: a `${VAR}` the
+realm's `keys.yml` does not declare is refused at load, and so is one that is declared
+but not set — the datasource is not registered until the key is, and a literal `${…}`
+never reaches a JDBC driver.
 
 ### Producer kinds
 
@@ -151,9 +159,9 @@ scoped before it returns.
 ```yaml
 pushdown:
   - property: html_url            # the target-node property the predicate is on
-    op: contains                  # EQUALS (default) or CONTAINS
+    op: CONTAINS                  # CONTAINS (the default when op is left out), EQUALS, IN, or a range
     qualifier: "repo:{value}"     # native fragment; {value} ← the predicate's value
-    valuePattern: '…([\w.-]+/[\w.-]+?)(?:/|$)'   # optional regex; group 1 replaces {value}
+    valuePattern: '…([\w.-]+/[\w.-]+?)(?:/|$)'   # optional regex; group 1 replaces {value} (the whole match when it has no group)
 ```
 
 So `WHERE i.html_url CONTAINS 'acme-corp/widgets'` turns `is:issue author:X {filters}`
@@ -211,6 +219,39 @@ the kind's declared slot (`{{filter:<property>}}` for sparql/cypher, appended `A
 for sql, applied while reading for tabular/feed). `realm_validate` errors on a
 declared entry whose slot is missing.
 
+### Temporal pushdown — every common spelling of a date reaches the rule
+
+A range bound (`>`, `>=`, `<`, `<=`) whose `valuePattern` fails as written is tried
+once more in its **canonical UTC spelling, `yyyy-MM-ddTHH:mm:ssZ`**, and the pattern
+decides again: `'2026-10-22'`, `'2026-10-22T00:00:00+00:00'`,
+`'2026-10-22T00:00:00.000Z'`, `'2026-10-22 00:00:00'` and `'2026-10-22T00:00:00'` all
+reach a `since:` rule declared on `2026-10-22T00:00:00Z`. A bare date is midnight UTC;
+a date-time with no zone is read as UTC. Under `>` and `<=` the bound sent is the
+second before the instant, so the source keeps exactly the rows the graph's own
+comparison keeps. A spelling the graph compares differently (a non-zero offset, a
+space before a non-midnight time) is **not** re-spelled, and nor is an equality.
+
+- **Store the property as ISO-8601 UTC** with a `compute:` when the source returns its
+  own spelling (`replace(r.create_date, ' ', 'T') + 'Z'`) — then a bound sent
+  correctly is not compared wrongly when the records come back, and the host's date
+  functions can read it.
+- **A source that compares by the day: `granularity: day`.** The rule also takes the
+  inclusive (or strict) partner of its own operator on a BARE date, moved by a day:
+  under `>`, `>= D` is sent as `> D-1`; under `<`, `<= D` as `< D+1`. A bound with a
+  time of day is not moved and stays graph-side.
+- A value that still fails the pattern stays a graph-side filter and is now **said**:
+  the `PUSHDOWN_VALUE_UNMATCHED` diagnostic names it. Read the warnings.
+
+### The warnings are the failure signal — never discard them
+
+A failed fetch (timeout, 401, cancelled request) contributes **no records**, and the
+rows are then indistinguishable from a legitimately empty result.
+`gateway.kg.query` returns an **unconditional `{rows, warnings}` envelope**: a
+consumer that reads `result.rows` and ignores `result.warnings` renders a broken fetch
+as a confident negative. For any question where **absence is the reassuring answer**
+(is anything being built near this address?), withhold the derived figure rather than
+computing a rate over a failed fetch.
+
 ## Cost declarations: `maxAnchors` is about the SOURCE, not the number
 
 `maxAnchors` bounds how many distinct keys one fetch may ask its source for — a
@@ -242,6 +283,33 @@ A query pinning `c.status` has bound the second door's key already; pin it with
 
 Declare what your source can count with `aggregates:` — a query that only counts then
 costs one call instead of one per anchor.
+
+### Sharing one read across a family of views
+
+The cache key is what the fetch **ASKED its source for** (the filters a rule absorbed
+and rendered into the request, plus a pushable `LIMIT`) — not every predicate the
+query attached. Two views whose requests differ are two keys; a cached complete read
+serves the narrower of the two, never the broader, so **the order the views run in
+decides the calls**. What works, measured:
+
+- Let the **broad view read FIRST** — every narrower window after it is free in any
+  order.
+- Limit a terminal result by **list slice** (`UNWIND rows[0..$limit]`) rather than a
+  pushable `LIMIT`, which leaves a prefix and not the collection.
+- Keep ONE `WITH … LIMIT` directly before a hop, carrying its order key, where it
+  bounds the hop's anchors.
+- Where a family must share one read WHATEVER the order, declare the door
+  **`readWhole: true`**: every read asks for the key's whole collection, the declared
+  `pushdown:` rules stay declared and are **not sent**, and the graph applies every
+  filter — so every view of it shares one read in any order. Give it a `ttl` or
+  `immutable` cache (without one there is nothing to share and loading warns); it is
+  refused with `requiresFilter: true`. Keep the rules on it, so a second, narrow door
+  over the same operation can send them.
+
+The old trick — filter on projected variables so the predicate attaches to nothing —
+worked only while that was a defect; the engine now reads a predicate through the name
+a `WITH` introduced and pushes it like any other. **No spelling makes a family share
+one read** except a `periods:` door or `readWhole: true`.
 
 ## What you DECLARE decides what the engine may do — the two-view rule
 

@@ -3,21 +3,48 @@
   "evals": [
     {
       "id": 1,
+      "query": "I want to create a new Embabel realm that integrates with Linear — issues come in via webhooks and we poll for updates on a 10 minute cadence. Scaffold the repo structure and the key files.",
       "prompt": "I want to create a new Embabel realm that integrates with Linear — issues come in via webhooks and we poll for updates on a 10 minute cadence. Scaffold the repo structure and the key files.",
-      "expected_output": "A realm- named directory with realm.yml, types/ declaring a LinearIssue signal type (parents: [Signal]), apis/ entry for the Linear API, events/ with both webhook and poll blocks mapping required Signal parent properties, keys.yml or declared credentials for captured realms, and a CI validation workflow. References to the correct spec sections.",
-      "files": []
+      "should_trigger": true,
+      "expected_output": "A realm- named directory declaring in realm.ts (the PREFERRED format — the host evaluates it directly; realm.yml + folders are the legacy path), types declaring a LinearIssue signal type (parents: [Signal]), apis/ entry for the Linear API, events/ with both webhook and poll blocks mapping required Signal parent properties, keys.yml or declared credentials for captured realms, and a CI validation workflow. References to the correct spec sections (spec HEAD 9af3891).",
+      "files": [],
+      "assertions": [
+        "Declares capabilities in realm.ts as the preferred format, not realm.yml plus YAML folders",
+        "Declares LinearIssue as a signal type with parents: [Signal]",
+        "Covers both the webhook and the poll event source",
+        "Mentions credentials via keys.yml or declared credentials",
+        "Mentions a CI validation workflow"
+      ]
     },
     {
       "id": 2,
+      "query": "My realm has a virtual join from CustomerAccount to SupportCase via a Chatwoot producer, but the view returns zero rows and there's no error. What should I check first?",
       "prompt": "My realm has a virtual join from CustomerAccount to SupportCase via a Chatwoot producer, but the view returns zero rows and there's no error. What should I check first?",
-      "expected_output": "Diagnosis path: the join is declared under the target type not the anchor; the query must traverse from a bound anchor (naked MATCH is rejected); recordKeyField/keyField match; pushdown rules silently ignored by the source (verify counts differ with/without filter); warnings in the response (PRODUCER_ERROR, UNPUSHED_FILTER); assert a non-zero cross-realm count in tests/verify.sh.",
-      "files": []
+      "should_trigger": true,
+      "expected_output": "Diagnosis path: the join is declared under the target type not the anchor; the query must traverse from a bound anchor (naked MATCH is rejected); recordKeyField/keyField match; pushdown rules silently ignored by the source (verify counts differ with/without filter); warnings in the response (PRODUCER_ERROR, UNPUSHED_FILTER, PUSHDOWN_VALUE_UNMATCHED) — a 0-row result with a warning is a broken realm, not an empty source; assert a non-zero cross-realm count in tests/verify.sh.",
+      "files": [],
+      "assertions": [
+        "Identifies the join-declaration-side mistake (join under the anchor vs the target type)",
+        "States the query must traverse from a bound anchor",
+        "Mentions recordKeyField/keyField matching",
+        "Names response warnings such as PUSHDOWN_VALUE_UNMATCHED as a failure signal, not an empty source",
+        "Recommends asserting a non-zero cross-realm count in tests"
+      ]
     },
     {
       "id": 3,
+      "query": "Add a TypeScript handler to my existing declarative realm that wraps the raw Google Docs API into a getOutline method, and give the Customer type an addNote method. Include the tests.",
       "prompt": "Add a TypeScript handler to my existing declarative realm that wraps the raw Google Docs API into a getOutline method, and give the Customer type an addNote method. Include the tests.",
-      "expected_output": "src/api/ file per namespace with (ctx, args) signature and JSDoc; a Customer class extending Entity<Gateway> with addNote as a single-parameter method; entityForTest + mockGateway tests asserting exact verb arguments; npm build producing dist/manifest.json; reminder to commit dist/ including vendored runtime-types.",
-      "files": []
+      "should_trigger": true,
+      "expected_output": "Handler declared in the realm.ts handlers record (schemas live there; the host evaluates realm.ts directly — no manifest for a realm.ts realm), code as an exported async (input, ctx) function in the entry file (default wasm/handlers.ts) — (input, ctx) is the canonical signature on every host; (ctx, args) is the legacy ctx-args-legacy convention used by native/docker hosts and a legacy manifest realm. Customer as an exported class extending Entity with addNote as a single-parameter method calling this.gateway; entityForTest + mockGateway tests asserting exact verb arguments; npm test runs vitest.",
+      "files": [],
+      "assertions": [
+        "Declares the handler in the realm.ts handlers record",
+        "Uses the canonical (input, ctx) signature and notes (ctx, args) is the legacy convention",
+        "Does not require a dist/manifest.json build step for a realm.ts realm",
+        "Defines Customer as a class extending Entity with addNote calling this.gateway",
+        "Uses entityForTest with mockGateway asserting exact verb arguments"
+      ]
     }
   ]
 }

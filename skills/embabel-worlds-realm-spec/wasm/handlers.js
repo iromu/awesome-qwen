@@ -1,13 +1,16 @@
 // Starter template — handler source for the wasm host (zero-toolchain single file).
 // Compiled to dist/handlers.wasm by the host on load; do NOT commit the bundle.
+// In a realm.ts realm these functions are named by the realm's `handlers`
+// record (no manifest); a legacy manifest realm registers them the old way.
 //
 // A handler is async (input, ctx): it returns its result value directly (the
-// value described by the manifest's outputSchema) or throws to fail. The host
+// value its schema declares as output) or throws to fail. The host
 // wraps the return into the { result } / { error } envelope — never write it.
 // Every dispatch runs in a fresh instance: nothing in this file survives
 // between dispatches. Durable state lives in the graph, through the gateway.
 //
-// Available: ctx.gateway.*, ctx.log, plain JavaScript, JSON.
+// Available: ctx.gateway.*, ctx.log, plain JavaScript, JSON (plus ctx.call /
+// ctx.knowledge on hosts that grant them — see references/realm-ts.md).
 // Absent: Node (require, process, fs), npm packages, sockets, filesystem,
 // environment variables, any credential or scope key.
 

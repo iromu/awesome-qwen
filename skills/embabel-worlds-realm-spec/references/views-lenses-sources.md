@@ -47,12 +47,35 @@ INLINE of the body, not a subquery:
 | Field | Required | Description |
 |---|---|---|
 | `name` | yes | What it is run and matched by. A node view may NOT be named like a label the world already holds. |
-| `cypher` | yes | The body. Standard Cypher, parsed by the real parser. |
+| `cypher` | yes, unless `goal` | The body. Standard Cypher, parsed by the real parser. |
+| `goal` | no | **In place of `cypher`: the final read query only.** The world plans the views and rules that reach it and pins the compiled statement per world — a realm ships `goal:` alone; a shipped `compiled:` or `plan:` is a validation error. See §goal views below. |
 | `description` | no | What it answers — for the Views list and for a model choosing between views. |
 | `params` | no | Declared bind values, each with a `type` (`string`, `int`, `number`, `float`, `double`, `boolean`, `date`), a `description`, and ideally a `default` so the view stays runnable bare. A param with no default must be supplied unless it declares `required: false` (then omission binds `null`, so `WHERE $p IS NULL OR x.k = $p` skips the filter). `default: null` alone does NOT make a param optional. One value each — a view needing a list reads it inside its own body. |
-| `outputLabel` | inferred | The type a node view's rows are. Inferred when the body returns a single bare node variable. REQUIRED on a `materialized` view. |
+| `returns` | no | **Column types, `{column: type}`** — for the columns the host cannot infer from the body or infers wrongly. Each entry overrides that column's inferred type; a type is a property type (`string`, `int`, `number`, `boolean`, `date`, `datetime`, …), `list`, `list<T>`, `map` or `unknown`. See §typed rows. |
+| `outputLabel` | inferred | The type a node view's rows are. Inferred when the body returns a single bare node variable. On a `materialized` view it chooses what is cached (with it: the member nodes; without: the rows — right for a tabular view). A host may require it on every materialized view; `realm-validate --host` judges for such hosts. |
 | `materialized` | no | `false` (default) expands the body at query time, always fresh. `true` commits the result and reads the cache until the TTL expires — the interactive query then does no producer calls at all. |
 | `ttl` | no | Cache lifetime for a materialized view (`30m`, `2h`, `1d`). Default `1h`. |
+
+### Typed rows — a view's columns are
+
+A view's rows are typed, so a script can compose views without running each one first
+to learn its shape. A column is typed by what computed it; `n.key` is typed first by
+the type the label NAMES, otherwise by every type that carries it. `returns:` states
+the columns inference cannot reach (a `CASE` the host cannot type, say) and overrides
+column by column, leaving the rest inferred. **Where the types show:** each view is a
+typed function at `gateway.views.<Name>(params?)`, every row typed;
+`gateway.view.run({name, params})` still works and returns untyped rows. A captured
+realm writes the same map as `returns` on the view in `realm.ts`.
+
+### Goal views — ship the answer, not the steps
+
+A realm that ships its stages as views lets a caller write only the last part. Ship a
+`goal:` view — the final read query — and the planner finds which of the realm's own
+views and rules the goal reads, compiles them into `CALL {}` subqueries ahead of it,
+and the world pins that compiled statement beside the view; every run executes it
+without planning again. A `NOT EXISTS` over an edge counts as a *need*: it puts the
+view that makes that edge in the plan even though the query only tests absence. Full
+worked example: `raw/realm-spec-docs-9af3891/VIRTUAL_CYPHER_GUIDE.md` §3.19.
 
 **What is refused, rather than answered wrong:** a tabular view matched as a label; a
 node view named like an existing label; an argument the view never reads; a fractional
@@ -147,9 +170,19 @@ Also declared here:
 - **`Coverage`** — completeness is a fact in the graph, not a hope.
 - **`visibility: public`** — a world's mirror; the scope differs from `reference/`.
 - **`lane: documents`** — a collection that lands as searchable DOCUMENTS.
+- **Filling a mirror** — by default a mirror fills on the first question that reaches
+  it (`trigger: on-first-use`). A source may declare `sync: { strategy: mirror,
+  trigger: on-install | scheduled | manual, maxAge: 7d }` so the whole index lands as
+  graph up front (an Elasticsearch index mirrored on install, with the cluster's
+  address supplied by the deployment, is the worked example) — a whole-index mirror
+  then makes a statewide query an optimisation instead of a correctness requirement.
+- **`knowledge:`** — a source the realm publishes to can declare a knowledge block
+  (payload fields holding the text and the source key, who may read what comes of it);
+  the host folds those events into the owner's world knowledge
+  (`raw/realm-spec-docs-9af3891/REALM_KNOWLEDGE.md`).
 
-See the raw spec (`raw/realm-spec-docs/README.md`, §`sources.yml`) for the full field
-reference.
+See the raw spec (`raw/realm-spec-docs-9af3891/README.md`, §`sources.yml`) for the
+full field reference.
 
 ## `reference/` — catalog data seeded on load
 

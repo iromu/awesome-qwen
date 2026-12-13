@@ -1,5 +1,10 @@
 # Starter template — copy into a new realm repo (rename per the integration).
 # A realm is a git repo named realm-*; this file is required at the realm root.
+#
+# LEGACY FORMAT. New realms should declare in realm.ts instead — the host
+# evaluates it directly, and when a realm.ts is present this file and the YAML
+# folders are ignored (see the realm.ts starter and references/realm-ts.md).
+# No new features land in realm.yml; keep this file only for existing realms.
 name: example
 description: "Example integration — one line, written for an LLM planner"
 version: 0.1.0
@@ -10,4 +15,9 @@ category: developer         # one id from the published list (embabel/default-in
 tags:
   - integrations
 # maturity: experimental   # optional claim: experimental | beta | stable | deprecated
-# host: docker             # execution host for Functions: docker | wasm (inferred if absent)
+# execution: captured      # governed host: every capability is its own owner approval
+# capabilities: []         # e.g. ["model"] — asks for ctx.call("ai_complete", …); owner may grant none
+# vocabulary: vocabulary.txt   # optional file of the realm's own terms, one per line
+# requires: {}             # PROPOSED: other realms this one needs, e.g. { "crm-core": "[2.0.0,3.0.0)" }
+# host: docker             # execution host for Functions: native | docker | wasm
+#                          # (reference host accepts docker | wasm today; inferred if absent)

@@ -48,9 +48,11 @@ What that catches, every time, and static review does not:
   to show ten.
 
 **Read the WARNINGS in every response, not just the rows.** A
-`PRODUCER_ERROR` / `FIELDS_WITHHELD` / `INCOMPLETE_TRAVERSAL` / `UNPUSHED_FILTER`
-note is the host telling you the answer is not what it appears to be — a 0-row result
-with a warning is a broken realm, not an empty source.
+`PRODUCER_ERROR` / `FIELDS_WITHHELD` / `INCOMPLETE_TRAVERSAL` / `UNPUSHED_FILTER` /
+`PUSHDOWN_VALUE_UNMATCHED` note is the host telling you the answer is not what it
+appears to be — a 0-row result with a warning is a broken realm, not an empty source.
+A failed fetch contributes NO records and looks exactly like an empty result; the
+`{rows, warnings}` envelope is the only thing that separates the two.
 
 ## `tests/questions.yml` — if anyone types WORDS at the realm
 

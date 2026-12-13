@@ -1,6 +1,12 @@
 # `realm.yml` and realm shapes
 
-Required metadata file at the realm root.
+> **`realm.yml` is the LEGACY definition format.** New realms declare in **`realm.ts`**
+> — the host evaluates it directly (`realm-ts.md`). YAML realms remain supported,
+> receive **no new features**, and are **ignored when a `realm.ts` is present** (the
+> host reports the ignored paths, never merges). This file still documents the legacy
+> fields and the directory layout the YAML examples in the raw spec use.
+
+Metadata file at the realm root of a legacy realm.
 
 ```yaml
 name: github
@@ -26,7 +32,11 @@ tags:
 | `category` | No | One id from the published list at `realm-categories.yml` in `embabel/default-installation`. One value, case-insensitive. **Check before publishing** — `python3 scripts/build-realms-index.py --check path/to/realm.yml` from that repo. Missing/unknown = uncategorised, not an error. Not the same as tags. |
 | `tags` | No | Free-text keywords for finding the realm. Not reviewed, not a readiness claim. |
 | `maturity` | No | Author's own readiness claim: `experimental`, `beta`, `stable`, `deprecated`. A claim, not a measurement. **Absence is not a claim of being finished** — hosts treat missing as *unstated*, never `stable`. The reference host asks for explicit confirmation to install `experimental` realms. |
-| `host` | No | Execution host for the realm's Functions: `docker` or `wasm`. Absent = inferred from what's on disk. |
+| `host` | No | Execution host for the realm's Functions: `native` (a sandbox the host provides: Node, or Python for `runtime: python`), `docker` (the same code, always in a container) or `wasm`. **The reference host and published types accept only `docker` and `wasm` today.** Absent = inferred from what's on disk (placement table in `wasm-hosts.md`). |
+| `capabilities` | No | Captured realms only. Grants asked of the owner at admission beyond handlers and resources. The one value is `model` (the model call). The owner may grant none. |
+| `optionalLabels` | No | Labels this realm's views read but do not need: each owned by a companion realm that may be absent, read only under `OPTIONAL MATCH`. |
+| `vocabulary` | No | A file the realm ships (relative path, any path under the realm root) listing the things it holds, one term per line, UTF-8 — so a host can route a question that names one of them to this realm. The realm's own name and labels still outrank it; two realms holding the term are both asked. Same path rules as `icon`. |
+| `requires` | No | Realms this realm needs: realm name → Maven-notation version range (`crm-core: "[2.0.0,3.0.0)"`) or a bare recommended version. Published versions are the realm's `v<version>` git tags. **Proposed**; a host that does not know the field ignores it. Grants nothing — see `realm-ts.md` §requires. |
 
 ## Repository convention
 
@@ -61,19 +71,25 @@ A realm is a directory of capabilities; *how* they are expressed is up to the au
   `tests/*.test.ts` Vitest specs, plus `package.json` / `tsconfig.json` /
   `vitest.config.ts`. The realm still carries `apis/`, `skills/`, `prompts/` like
   any other realm — not mutually exclusive.
-- **Captured** (new recommended path): one `realm.ts` with `defineRealm`, built by
-  `realm-synth`; see `captured-realms.md`.
+- **`realm.ts`** (the preferred path for **new** realms): one `realm.ts` the host
+  evaluates directly — types, views, handlers, agents, everything; composition across
+  local files allowed. Data-only (no handlers) needs no build step. `execution:
+  "captured"` selects the governed admission forms — `realm-ts.md`,
+  `captured-realms.md`.
 
-**Choosing:** start declarative. If a YAML capability can express what you need, that's
-the right tool — no build step, no runtime code path, the host's planner reasons about
-it directly. Reach for handlers when the operation has invariants the planner can't
-enforce (atomicity, revision guards, ordering across multiple vendor calls) or when the
-vendor's API grammar is rich enough that surfacing it as one tool collapses too much.
-A realm can mix freely.
+**Choosing:** a new realm declares in `realm.ts` (even a data-only one — no build step,
+the host's planner reasons over the evaluated declaration directly). Legacy YAML realms
+stay as they are; do not add a `realm.ts` beside one unless you mean to replace the
+whole declaration (adjacent YAML is then ignored, not merged). Reach for handlers when
+the operation has invariants the planner can't enforce (atomicity, revision guards,
+ordering across multiple vendor calls) or when the vendor's API grammar is rich enough
+that surfacing it as one tool collapses too much. A realm can mix freely.
 
-## Directory structure (all directories optional)
+## Directory structure (legacy layout — all directories optional)
 
-A realm needs only `realm.yml` and at least one capability directory.
+A legacy realm needs `realm.yml` and at least one capability directory. New realms use
+`realm.ts`; the folders below still hold the resources `realm.ts` references (vendored
+API docs, `skills/`, `agents/` files, `tests/`, handler entry under `wasm/`).
 
 ```
 realm-name/
