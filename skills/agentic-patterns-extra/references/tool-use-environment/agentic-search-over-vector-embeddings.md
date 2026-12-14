@@ -1,6 +1,6 @@
 ---
 title: Agentic Search Over Vector Embeddings
-status: best-practice
+status: emerging
 authors:
   - Nikola Balic (@nibzard)
 based_on:
@@ -19,15 +19,14 @@ tags:
   - maintenance
 slug: agentic-search-over-vector-embeddings
 id: agentic-search-over-vector-embeddings
-summary: >-
-  TODO: Add a concise summary for "Agentic Search Over Vector Embeddings"
-  describing the pattern's purpose and key benefits.
+summary: "Replaces vector indexes with agent-driven grep, find, and file traversal that searches current file state on demand and refines iteratively"
+signals: ["Codebase changes often or has local uncommitted changes", "Team has no dedicated vector infrastructure", "Security-sensitive deployment needs fewer dependencies"]
+anti_signals: ["Codebase has millions of files", "Queries need semantic matching across different terms", "Model is not capable enough to search iteratively"]
 updated_at: '2026-01-05'
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/agentic-search-over-vector-embeddings.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Vector embeddings for code search require:

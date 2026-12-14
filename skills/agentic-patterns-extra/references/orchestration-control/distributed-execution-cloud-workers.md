@@ -16,15 +16,14 @@ tags:
   - team-coordination
 slug: distributed-execution-cloud-workers
 id: distributed-execution-with-cloud-workers
-summary: >-
-  TODO: Add a concise summary for "Distributed Execution with Cloud Workers"
-  describing the pattern's purpose and key benefits.
-updated_at: '2026-01-05'
+summary: "Runs many agent sessions in parallel on cloud workers, each in its own git worktree, with dependency-aware scheduling, merge coordination, and approval gates"
+signals: ["Team-wide migrations, refactors, or framework upgrades touch many files", "Work can be split into parallel units with clear dependencies", "Cloud compute and orchestration infrastructure are available"]
+anti_signals: ["Small tasks that one agent session can finish", "Changes are tightly coupled and would cause constant merge conflicts", "Infrastructure complexity or parallel model cost is not acceptable"]
+updated_at: '2026-10-13'
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/distributed-execution-cloud-workers.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Single-session AI agent execution cannot scale to meet enterprise team demands. Complex projects require multiple simultaneous code changes across different parts of the codebase, but coordinating multiple agents introduces challenges around communication, conflict resolution, merge coordination, and infrastructure management.
@@ -147,13 +146,13 @@ graph TB
 
 **Related patterns:**
 
-Extends [Sub-Agent Spawning](sub-agent-spawning.md) and [Swarm Migration Pattern](swarm-migration-pattern.md) to cloud infrastructure with team coordination.
+Extends [Sub-Agent Spawning](../orchestration-control/sub-agent-spawning.md) and [Swarm Migration Pattern](../orchestration-control/swarm-migration-pattern.md) to cloud infrastructure with team coordination.
 
 ## Trade-offs
 
 **Pros:**
 
-- Massive parallelization (10x-100x speedup for suitable tasks)
+- Massive parallelization for suitable tasks (throughput is bounded by the number of parallel workers, not by one session)
 - Scales to enterprise team needs
 - Centralizes agent management and monitoring
 - Enables team-wide AI adoption
@@ -171,7 +170,7 @@ Extends [Sub-Agent Spawning](sub-agent-spawning.md) and [Swarm Migration Pattern
 ## References
 
 - [Building Companies with Claude Code](https://claude.com/blog/building-companies-with-claude-code) - HumanLayer's CodeLayer enables "teams run multiple Claude agent sessions in parallel"
-- [HumanLayer Documentation](https://docs.humanlayer.dev/) - Framework for human-in-the-loop agent coordination
-- Stone, P., & Veloso, M. (2000). Multiagent systems: A survey from a machine learning perspective. *Autonomous Robots*, 8(3), 345-383. DOI: 10.1023/A:1008930228068
-- Weiss, G. (Ed.). (2013). *Multiagent systems: a modern approach to distributed artificial intelligence*. MIT Press.
-- Related patterns: [Sub-Agent Spawning](sub-agent-spawning.md), [Swarm Migration Pattern](swarm-migration-pattern.md), [Human-in-the-Loop Approval Framework](../ux-collaboration/human-in-loop-approval-framework.md)
+- [HumanLayer](https://www.humanlayer.dev) - human-in-the-loop agent coordination (the former docs.humanlayer.dev subdomain serves an expired TLS certificate; use the apex domain)
+- [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference) - native parallel sessions via the `--worktree` flag, which starts Claude in an isolated git worktree per session
+- [Introducing the Agents API](https://openai.com/index/introducing-the-agents-api) - OpenAI, Sep 2026: managed cloud agents with long-running sessions for parallel work
+- Related patterns: [Sub-Agent Spawning](../orchestration-control/sub-agent-spawning.md), [Swarm Migration Pattern](../orchestration-control/swarm-migration-pattern.md), [Human-in-the-Loop Approval Framework](../ux-collaboration/human-in-loop-approval-framework.md)

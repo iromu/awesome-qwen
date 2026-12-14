@@ -6,11 +6,14 @@ based_on: ["Thorsten Ball", "Quinn Slack"]
 category: Reliability & Eval
 source: "https://www.nibzard.com/ampcode"
 tags: [performance, cost, experimentation]
+summary: "Removes hard token limits during prototyping to learn what good behavior needs, then compresses context only after quality is stable and measured"
+signals: ["Pattern discovery, architecture design, or early benchmark work", "Quality baseline is not known yet", "Token usage and quality scores can be measured from the start"]
+anti_signals: ["Workflow is stable and already in production", "Budget cannot cover higher short-term inference cost"]
+updated_at: "2026-03-11"
 ---
 
-<!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/no-token-limit-magic.md (Apache-2.0). The text below is reproduced from that
+<!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/principles/no-token-limit-magic.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Teams often optimize token spend too early, forcing prompts and context windows into tight constraints before they understand what high-quality behavior looks like. Early compression hides failure modes, reduces reasoning depth, and can lock in mediocre workflows that are cheap but unreliable.
@@ -69,4 +72,3 @@ flowchart TD
 - Sculley et al. (2015) "Technical Debt in Machine Learning Systems" - NeurIPS 2015
 
 [Source](https://www.nibzard.com/ampcode)
----

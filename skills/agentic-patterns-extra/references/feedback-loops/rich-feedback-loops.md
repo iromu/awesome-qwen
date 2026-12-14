@@ -1,16 +1,22 @@
 ---
 title: Rich Feedback Loops > Perfect Prompts
-status: validated-in-production
+status: foundational
 authors: ["Nikola Balic (@nibzard)"]
 based_on: ["Thorsten Ball", "Quinn Slack"]
 category: Feedback Loops
 source: "https://www.nibzard.com/ampcode"
 tags: [feedback, testing, reliability, user-feedback, positive-reinforcement, corrections]
+summary: "Returns compiler errors, test failures, lint output, and human feedback to the agent after each tool call so it can plan fixes and self-correct"
+signals: ["Agent quality improves only after iterative critique or retries", "Tools can emit structured errors, exit codes, or test results", "Users give frequent positive or corrective feedback"]
+anti_signals: ["No objective signal or tool output to feed back", "Runtime and cost of iterative passes are not acceptable"]
+related: ["stop-hook-auto-continue-pattern", "deterministic-grader-in-the-loop", "output-verification-loop", "workflow-evals-with-mocked-tools", "factory-over-assistant"]
+updated_at: "2026-12-12"
+last_reviewed: "2026-12-11"
+review_verdict: "confirmed"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/rich-feedback-loops.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Polishing a single prompt can't cover every edge-case; agents need ground truth to self-correct.
@@ -31,18 +37,11 @@ The agent uses diagnostics to plan the next step, leading to emergent self-debug
 
 **Tool design matters:** Structured outputs (JSON, exit codes, error objects) are more effective than natural language for agent self-correction.
 
-**Evidence from 88 session analysis:**
+**Observed correlation (small sample):** in the author's own review of roughly 88 sessions across four personal projects, the projects with more positive feedback events (0-8 per project) ended with better outcomes than the correction-heavy ones. Treat this as a correlation in a tiny, non-random sample, not as evidence that reinforcement *causes* better outcomes. The earlier per-project table and its source analysis are no longer online and have been removed.
 
-| Project | Positive | Corrections | Success Rate |
-|---------|----------|-------------|--------------|
-| nibzard-web | 8 | 2 | High (80%) |
-| 2025-intro-swe | 1 | 0 | High (100%) |
-| awesome-agentic-patterns | 1 | 5 | Low (17%) |
-| skills-marketplace | 0 | 2 | Low (0%) |
+Modern models like Claude Sonnet 4.5 are increasingly proactive in creating their own feedback loops by writing and executing short scripts and tests, even for seemingly simple verification tasks (for example, using HTML inspection to verify React app behavior). With Claude Opus 5 and later, do not add an instruction that asks the model to verify its work: the model does that by itself, and the instruction wastes tokens. Give the agent a way to verify its work with a strong feedback loop instead.
 
-**Key insight**: Projects with more positive feedback had better outcomes. Reinforcement works—it's training data that teaches the agent what *to* do, whereas corrections only teach what *not* to do.
-
-Modern models like Claude Sonnet 4.5 are increasingly proactive in creating their own feedback loops by writing and executing short scripts and tests, even for seemingly simple verification tasks (e.g., using HTML inspection to verify React app behavior).
+Distinct from [Output Verification Loop](../reliability-eval/output-verification-loop.md), which verifies final output against criteria: this pattern is about rich feedback from every tool call plus human reactions within the session.
 
 ## Example
 
@@ -69,8 +68,9 @@ sequenceDiagram
 
 ## References
 
-* [SKILLS-AGENTIC-LESSONS.md](https://github.com/nibzard/SKILLS-AGENTIC-LESSONS) - Analysis showing positive feedback correlation with better session outcomes (nibzard-web: 8 positive, 2 corrections vs. awesome-agentic-patterns: 1 positive, 5 corrections)
-* Raising An Agent - Episode 1 & 3 discussions on "give it errors, not bigger prompts."
-* [Cognition AI: Devin & Claude Sonnet 4.5](https://cognition.ai/blog/devin-sonnet-4-5-lessons-and-challenges) - observes proactive testing behavior and custom script creation for feedback loops
+* [Raising An Agent - Episode 1 (March 2025)](https://ampcode.com/podcast/episode-1) - Thorsten: "it turns out if you give a model the same kind of feedback, it gets better at writing code"
+* [Cognition: Rebuilding Devin for Claude Sonnet 4.5](https://cognition.com/blog/devin-sonnet-4-5-lessons-and-challenges) - observes proactive testing behavior and custom script creation for feedback loops
 * [Reflexion: Language Agents with Verbal Reinforcement Learning](https://arxiv.org/abs/2303.11366) (Shinn et al., 2023) - agents learn from past failures through self-reflection and memory
-* [Self-Refine: LLMs Can Self-Correct Through Self-Feedback](https://arxiv.org/abs/2303.08972) (Madaan et al., 2023) - iterative refinement with self-generated critique
+* [Self-Refine: Iterative Refinement with Self-Feedback](https://arxiv.org/abs/2303.17651) (Madaan et al., 2023) - iterative refinement with self-generated critique
+
+[Source](https://www.nibzard.com/ampcode)

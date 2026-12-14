@@ -4,8 +4,8 @@ status: emerging
 authors:
   - Nikola Balic (@nibzard)
 based_on:
-  - Will Brown (OpenAI)
-  - Theo (OpenAI Solutions Architect)
+  - Theophile Sautory (OpenAI)
+  - William Hang (OpenAI)
 category: Learning & Adaptation
 source: 'https://youtu.be/1s_7RMG4O4U'
 tags:
@@ -17,16 +17,14 @@ tags:
   - exploration
 slug: agent-reinforcement-fine-tuning
 id: agent-reinforcement-fine-tuning-agent-rft
-summary: >-
-  Train model weights end-to-end on agentic tasks via reinforcement learning with
-  real tool calls and custom reward signals, optimizing for domain-specific
-  tool use efficiency and multi-step reasoning performance.
-updated_at: '2026-01-05'
+summary: "Trains model weights with reinforcement learning on real tool calls and custom graders to improve domain-specific tool use and multi-step reasoning"
+signals: ["Agent still underperforms on domain tasks after prompt optimization", "Agent makes too many or wrong tool calls", "Task has agreed correct answers and non-zero baseline performance"]
+anti_signals: ["Base model never solves the task", "Team cannot host tool and grader endpoints that mirror production", "No consensus on what a correct answer is"]
+updated_at: '2026-10-13'
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/agent-reinforcement-fine-tuning.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 After optimizing prompts and task design, agents may still underperform on your specific business tasks because:
@@ -47,6 +45,10 @@ Traditional fine-tuning approaches don't work well because they can't train the 
 3. **Learn multi-step reasoning**: The agent learns to reason across tool outputs in the context window
 4. **Optimize for your metrics**: Reduce tool calls, improve accuracy, or balance both based on your reward function
 
+> Provider status (October 2026): OpenAI is winding down its fine-tuning platform; it is "no longer accessible to new users," and current RFT docs support o-series reasoning models only (o4-mini), with graders scoring tool-call contents in the training data rather than calling live endpoints during rollouts. Treat the OpenAI flow below as the demoed path from the Build Hour, now deprecated/limited, and use provider-agnostic frameworks such as [TRL](https://github.com/huggingface/trl) (GRPO/DPO trainers) or [verl](https://github.com/volcengine/verl) (PPO/GRPO/DAPO with tool rollout support) for new work.
+
+This is the umbrella pattern for the loop; see the distinct-from note under References for how the four sibling patterns mined from the same video split it.
+
 **Key Components:**
 
 - **Tool Endpoints**: Host your tools (same as production) that the model calls during training
@@ -60,101 +62,30 @@ Traditional fine-tuning approaches don't work well because they can't train the 
 - **Align with domain knowledge**: Measure grader-human consistency (e.g., Cohen's Kappa) before training
 - **Multi-dimensional evaluation**: Consider correctness, format compliance, efficiency, and safety
 
+Illustrative job setup (OpenAI demo path; see the provider status note above):
+
 ```python
-# Agent RFT Training Setup
-from openai import OpenAI
+tools = [{"name": "search",    "url": "https://your-tools.modal.run/search",    "headers": AUTH},
+         {"name": "read_file", "url": "https://your-tools.modal.run/read_file", "headers": AUTH}]
 
-client = OpenAI()
-
-# 1. Define your tools with hosted endpoints
-tools = [
-    {
-        "name": "search",
-        "url": "https://your-tools.modal.run/search",
-        "headers": {"Authorization": "Bearer YOUR_TOKEN"}
-    },
-    {
-        "name": "read_file",
-        "url": "https://your-tools.modal.run/read_file",
-        "headers": {"Authorization": "Bearer YOUR_TOKEN"}
-    }
-]
-
-# 2. Define your grader (model-based or endpoint-based)
-grader = {
-    "type": "model",  # or "endpoint" for custom grading logic
+grader = {                                    # model-based, or "endpoint" for custom grading logic
+    "type": "model",
     "model": "gpt-4o",
-    "response_format": {
-        "type": "json_schema",
-        "json_schema": {
-            "name": "grader_response",
-            "schema": {
-                "type": "object",
-                "properties": {
-                    "score": {"type": "number"},  # 0.0 to 1.0
-                    "reasoning": {"type": "string"}
-                }
-            }
-        }
-    },
-    "prompt": """
-    Evaluate the agent's answer based on:
-    1. Correctness vs ground truth
-    2. Completeness of reasoning
-
-    Ground truth: {ground_truth}
-    Agent answer: {final_answer}
-
-    Provide score (0-1) and reasoning.
-    """
+    "response_format": {"type": "json_schema", "json_schema": {"name": "grader_response", "schema": {
+        "type": "object",
+        "properties": {"score": {"type": "number"}, "reasoning": {"type": "string"}},  # score: 0.0 to 1.0
+    }}},
+    "prompt": "Score the agent answer on (1) correctness vs ground truth and (2) completeness of reasoning.",
 }
 
-# 3. Start fine-tuning job
 job = client.fine_tuning.jobs.create(
     training_file="file-abc123",
     model="gpt-4o-2024-08-06",
     method="rft",
-    rft={
-        "tools": tools,
-        "grader": grader,
-        "hyperparameters": {
-            "n_epochs": 3,
-            "batch_size": 16,
-            "compute_multiplier": 1  # Exploration factor
-        }
-    }
+    rft={"tools": tools, "grader": grader,
+         "hyperparameters": {"n_epochs": 3, "batch_size": 16, "compute_multiplier": 1}},  # exploration factor
 )
 ```
-
-## How to use it
-
-**Prerequisites:**
-
-- Well-specified, constrained task with consensus on correct answers
-- Non-zero baseline performance (model sometimes gets it right)
-- Quality training data (100-1000 samples, quality over quantity)
-- Hosted tool endpoints that mirror production behavior
-
-**Training Process:**
-
-1. **Baseline evaluation**: Run your base model multiple times per sample to measure variance
-2. **Host tools**: Deploy tool endpoints (FastAPI, Modal, etc.) that handle bursty traffic
-3. **Design grader**: Create reward function that's hard to game, provides gradient (not just binary)
-4. **Monitor training**: Watch reward curves, tool call distributions, and reasoning token counts
-5. **Evaluate results**: Compare fine-tuned model on validation set for accuracy and latency
-
-**What Agent RFT Optimizes:**
-
-- **ML Performance**: Better final answer quality through improved reasoning and tool use
-- **Latency**: Fewer tool calls and reasoning tokens (e.g., 50% reduction common)
-- **Sample Efficiency**: Can achieve strong results with as few as 100 quality samples
-
-**Tool Call Optimization Patterns:**
-
-Models naturally learn to optimize tool use through exploration:
-- **Parallelization**: Make independent tool calls simultaneously rather than sequentially
-- **Early termination**: Stop exploration once sufficient information is gathered
-- **Tool selection**: Learn which tools are most effective for specific task types
 
 ```mermaid
 graph TD
@@ -168,54 +99,48 @@ graph TD
     G --> H[Call Your Grader]
     H --> I[Reward Signal]
     I --> J[Update Model Weights]
-    J --> K --> K[Next Sample]
+    J --> K[Next Sample]
 
     style D fill:#fff3e0,stroke:#f57c00,stroke-width:2px
     style H fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
     style J fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
 ```
 
-## Real-World Examples
+## How to use it
 
-**Cognition (Devon AI)**
+**Prerequisites:**
 
-- Task: File planning agent to identify which files to edit
-- Tools: `read_file`, `shell` (grep, find)
-- Results:
-  
-- Reduced planning time by 50% (8-10 tool calls → 4 tool calls)
-  - Learned to parallelize tool calls automatically
-  - Improved F1 score on file identification
+- Well-specified, constrained task with consensus on correct answers
+- Non-zero baseline performance (model sometimes gets it right)
+- Quality training data (100-1000 samples, quality over quantity)
+- Hosted tool endpoints that mirror production behavior
 
-**Ambience Healthcare**
+**Training process:**
 
-- Task: ICD-10 medical coding from transcripts
-- Tools: Semantic search over 70K medical codes
-- Results:
-  
-- F1 score: 0.52 → 0.57 (significant given 0.75 human ceiling)
-  - 18% latency reduction
-  - 50% reduction in samples exceeding latency threshold
+1. **Baseline evaluation**: Run your base model multiple times per sample to measure variance
+2. **Host tools**: Deploy tool endpoints (FastAPI, Modal, etc.) that handle bursty traffic
+3. **Design grader**: Create reward function that's hard to game, provides gradient (not just binary)
+4. **Monitor training**: Watch reward curves, tool call distributions, and reasoning token counts
+5. **Evaluate results**: Compare fine-tuned model on validation set for accuracy and latency
 
-**Rogo Finance**
+**What Agent RFT optimizes:**
 
-- Task: Financial reasoning and summarization from filings
-- Tools: Document retrieval, analysis tools
-- Results:
-  
-- 21% ML performance improvement
-  - Reduced hallucinations and missing citations
-  - Required hardening grader against reward hacking
+- **ML Performance**: Better final answer quality through improved reasoning and tool use
+- **Latency**: Fewer tool calls and reasoning tokens (in the Build Hour demo: tool calls per rollout fell from 6.9 to 4.2 and latency dropped roughly 10%)
+- **Sample Efficiency**: Can achieve strong results with as few as 100 quality samples
 
-**Modular (Mojo GPU Kernels)**
+**Tool call optimization patterns** that models learn through exploration:
 
-- Task: Write performant GPU kernels for new hardware
-- Tools: Compiler, kernel execution environment
-- Results:
-  
-- 72% improvement in correct + performant kernels
-  - Only 100 PyTorch prompts needed (sample efficient)
-  - No code examples required in training data
+- **Parallelization**: Make independent tool calls simultaneously rather than sequentially
+- **Early termination**: Stop exploration once sufficient information is gathered
+- **Tool selection**: Learn which tools are most effective for specific task types
+
+### Reported results from the Build Hour
+
+- **Cognition (Devin)**: a file planning agent that identifies which files to edit, with `read_file` and `shell` (grep, find) tools. Planning back-and-forths fell from 8-10 to 4, the model learned to parallelize tool calls automatically, and the F1 score on file identification improved.
+- **Ambience Healthcare**: ICD-10 medical coding from transcripts, with semantic search over 70K medical codes. F1 rose from 0.52 to 0.57 (significant given a 0.75 human ceiling), latency fell 18%, and samples exceeding the latency threshold fell 50%.
+- **Rogo Finance**: financial reasoning and summarization from filings, with document retrieval and analysis tools. 21% ML performance improvement with reduced hallucinations and missing citations; the grader had to be hardened against reward hacking.
+- **Modular (Mojo GPU kernels)**: writing performant GPU kernels for new hardware, with a compiler and a kernel execution environment. 72% improvement in correct + performant kernels, using only 100 PyTorch prompts and no code examples in the training data.
 
 ## Trade-offs
 
@@ -237,11 +162,13 @@ graph TD
 
 ## References
 
-- [OpenAI Build Hour: Agent RFT (November 2025)](https://youtu.be/1s_7RMG4O4U)
-- [OpenAI Fine-tuning Guide](https://platform.openai.com/docs/guides/fine-tuning)
+- [OpenAI Build Hour: Agent RFT (November 2025)](https://youtu.be/1s_7RMG4O4U) - presented by Theophile Sautory and William Hang
+- [OpenAI fine-tuning guide](https://developers.openai.com/api/docs/guides/fine-tuning) - documents the platform wind-down ("no longer accessible to new users")
+- [OpenAI reinforcement fine-tuning docs](https://developers.openai.com/api/docs/guides/reinforcement-fine-tuning) - grader design, o4-mini-only support, tool-call grading in data
+- [TRL (Transformers Reinforcement Learning)](https://github.com/huggingface/trl) - open-source SFT/GRPO/DPO trainers
+- [verl](https://github.com/volcengine/verl) - open-source RL post-training framework with multi-turn tool rollout support
 - [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629) (Yao et al., ICLR 2023)
 - [Reflexion: Language Agents with Verbal Reinforcement Learning](https://arxiv.org/abs/2303.11366) (Shinn et al., NeurIPS 2023)
 - [DeepSeekMath: GRPO for Mathematical Reasoning](https://arxiv.org/abs/2402.03300) (Shao et al., 2024)
-- Related patterns: RLAIF, Tool Use Incentivization via Reward Shaping, Inference-Healed Code Review Reward, Memory Reinforcement Learning
 
----
+Distinct from the four sibling patterns mined from the same video: [Tool Use Incentivization via Reward Shaping](../feedback-loops/tool-use-incentivization-via-reward-shaping.md) (dense per-tool rewards), [Parallel Tool Call Learning](../orchestration-control/parallel-tool-call-learning.md) (batching rewards), [Variance-Based RL Sample Selection](../learning-adaptation/variance-based-rl-sample-selection.md) (choosing which samples to train on), and [Isolated VM per RL Rollout](../learning-adaptation/isolated-vm-per-rl-rollout.md) (rollout infrastructure) each isolate one design decision of this loop.

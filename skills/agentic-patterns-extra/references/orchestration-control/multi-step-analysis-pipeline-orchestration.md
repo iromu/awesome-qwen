@@ -1,16 +1,19 @@
 ---
 title: Artifact-Driven Analysis Pipeline Orchestration
-status: emerging
+status: proposed
 authors: ["shmlkv (@shmlkv)"]
 based_on: ["Anthropic Claude Code"]
 category: "Orchestration & Control"
 source: "https://github.com/shmlkv/dna-claude-analysis"
 tags: [pipeline, multi-step, orchestration, report-generation, data-analysis, claude-code]
+summary: "Has an agent run independent analysis scripts, read their structured reports, and merge them into one final report or visualization"
+signals: ["Several scripts analyze the same input from different angles", "Intermediate outputs are markdown, JSON, or CSV", "Final deliverable is one unified report or visualization"]
+anti_signals: ["Pipeline has thousands of steps", "Final output must be identical between runs"]
+updated_at: "2026-07-23"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/multi-step-analysis-pipeline-orchestration.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Complex data analysis tasks often require running many sequential or parallel processing steps, each producing intermediate artifacts that feed into subsequent stages. Manually coordinating these steps — ensuring correct ordering, aggregating outputs, and producing a final unified result — is tedious and error-prone. Traditional scripting approaches hardcode the pipeline, making it inflexible when steps need to be added, reordered, or debugged.
@@ -89,5 +92,5 @@ The agent acts as both the scheduler (deciding what to run and when) and the int
 ## References
 
 - [Building Effective Agents — Anthropic](https://www.anthropic.com/engineering/building-effective-agents) (2024)
-- [Multi-Model Orchestration for Complex Edits](multi-model-orchestration-for-complex-edits.md) — related pattern for staged orchestration across specialized steps
-- [Autonomous Workflow Agent Architecture](autonomous-workflow-agent-architecture.md) — related pattern focused on workflow execution, monitoring, and recovery
+- [Multi-Model Orchestration for Complex Edits](../orchestration-control/multi-model-orchestration-for-complex-edits.md) — related pattern for staged orchestration across specialized steps
+- [Autonomous Workflow Agent Architecture](../orchestration-control/autonomous-workflow-agent-architecture.md) — related pattern focused on workflow execution, monitoring, and recovery

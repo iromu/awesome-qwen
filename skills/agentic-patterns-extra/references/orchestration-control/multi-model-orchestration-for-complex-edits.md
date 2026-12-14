@@ -1,16 +1,19 @@
 ---
 title: Multi-Model Orchestration for Complex Edits
-status: validated-in-production
+status: emerging
 authors: ["Nikola Balic (@nibzard)"]
 based_on: ["Aman Sanger (Cursor)"]
 category: Orchestration & Control
 source: "https://www.youtube.com/watch?v=BGgsoIgbT_Y"
 tags: [multi-model, code-generation, code-editing, retrieval, pipeline, complex-tasks]
+summary: "Splits complex code edits across specialized models: a retrieval model gathers context, a large model writes the changes, and smaller models apply them"
+signals: ["Multi-file code edits need broad context plus precise changes", "One model is too costly or too weak for all sub-tasks", "Phases can pass distilled results instead of full history"]
+anti_signals: ["Simple edits that one model handles well", "Team cannot afford to debug a multi-stage pipeline"]
+updated_at: "2026-03-11"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/multi-model-orchestration-for-complex-edits.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 A single large language model, even if powerful, may not be optimally suited for all sub-tasks involved in a complex operation like multi-file code editing. Tasks such as understanding broad context, generating precise code, and applying edits might benefit from specialized model capabilities.
@@ -53,4 +56,4 @@ flowchart TD
 - [Building Companies with Claude Code](https://claude.com/blog/building-companies-with-claude-code) - Model-specific task delegation: Opus 4.1 for research and complex planning, Sonnet 4.5 for implementation execution
 - Chen, L., Zaharia, M., & Zou, J. (2023). [FrugalGPT: How to Use Large Language Models More Cheaply](https://arxiv.org/abs/2305.05176) - LLM cascading achieves cost reduction through multi-model orchestration
 - Lewis, P., Perez, E., Piktus, A., et al. (2020). [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401) - Separating retrieval from generation improves performance
-- Related pattern: [Discrete Phase Separation](discrete-phase-separation.md) - Extends multi-model orchestration to separate conversation phases
+- Related pattern: [Discrete Phase Separation](../orchestration-control/discrete-phase-separation.md) - Extends multi-model orchestration to separate conversation phases

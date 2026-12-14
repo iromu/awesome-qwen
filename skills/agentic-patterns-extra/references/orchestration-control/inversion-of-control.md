@@ -1,6 +1,6 @@
 ---
 title: Inversion of Control
-status: validated-in-production
+status: production
 authors:
   - Nikola Balic (@nibzard)
 based_on:
@@ -14,15 +14,17 @@ tags:
   - control
 slug: inversion-of-control
 id: inversion-of-control
-summary: >-
-  Traditional "prompt-as-puppeteer" workflows force humans to spell out every
-  step, limiting scale and creativity.
-updated_at: '2026-01-05'
+summary: "Gives the agent tools, a high-level objective, and guardrails, then lets it choose sequencing and recovery while humans set policy and review"
+signals: ["Humans spend time scripting each step the agent takes", "Tasks have objective success criteria such as passing tests", "Guardrails and checkpoints can be enforced at risky boundaries"]
+anti_signals: ["No guardrails or telemetry exist to detect drift or overreach", "Tasks have vague success criteria that need step-by-step human judgement", "Every step is high risk and needs explicit human approval"]
+related: ["agent-friendly-workflow-design", "spectrum-of-control-blended-initiative", "progressive-complexity-escalation", "plan-then-execute-pattern", "llm-observability"]
+updated_at: '2026-12-12'
+last_reviewed: '2026-12-11'
+review_verdict: 'confirmed'
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/inversion-of-control.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Prompt-as-puppeteer workflows force humans to micromanage each step, turning agents into expensive autocomplete tools. This limits throughput, creates brittle instructions that break on small context changes, and prevents agents from using their own planning capability.
@@ -47,18 +49,17 @@ sequenceDiagram
 
 ## Evidence
 
-**Evidence Grade:** `high`
-
 **Most Valuable Findings:**
-- Academic validation from multiple 2025 papers (MI9 governance framework, Beurer-Kellner et al. security patterns) confirms external control layers are essential for agent safety
-- Production implementations report 2-10x developer leverage gains through autonomous execution with guardrails
+
+- Academic validation from multiple 2025 papers (MI9 governance framework, Beurer-Kellner et al. security patterns) supports external control layers for agent safety
+- The practice of letting the model decide which tools to run is a widely used definition of an agent (see Willison's 2025 definitional post in References)
 
 ## How to use it
 
 - Start with bounded tasks where success criteria are objective (tests pass, migration complete, docs generated).
 - Give explicit constraints: allowed tools, time budget, and escalation conditions.
 - Require checkpoints at risky boundaries (schema changes, deploy steps, external write actions).
-- Measure autonomy win-rate (target >80%) and human intervention rate per task class.
+- Measure autonomy win-rate and human intervention rate per task class.
 
 ## Trade-offs
 
@@ -67,8 +68,10 @@ sequenceDiagram
 
 ## References
 
-* Raising An Agent - Episode 1, "It's a big bird, it can catch its own food."
-* MI9: Runtime Governance Framework (arXiv:2508.03858v3, 2025)
+* [Raising An Agent - Episode 1](https://ampcode.com/podcast/episode-1), "it's a big bird and can catch its own food." (AMP, March 6, 2025)
+* Simon Willison, [I think "agent" may finally have a widely enough agreed upon definition to be useful jargon now](https://simonwillison.net/2025/Sep/18/agents/) (September 18, 2025) — the model deciding which tools to run as a widely used definition of an agent
+* MI9: Runtime Governance Framework (arXiv:2508.03858v4, 2025)
 * Beurer-Kellner et al., Design Patterns for Securing LLM Agents (arXiv:2506.08837, 2025)
+* Related: [Spectrum of Control / Blended Initiative](../ux-collaboration/spectrum-of-control-blended-initiative.md) — the calibrated-autonomy companion. Distinct from that pattern: it adjusts how much initiative the agent gets per task, while this one hands over orchestration wholesale inside guardrails.
 
 [Source](https://www.nibzard.com/ampcode)

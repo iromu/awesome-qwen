@@ -6,11 +6,14 @@ based_on: ["Geoffrey Huntley"]
 category: "Security & Safety"
 source: "https://ghuntley.com/secure-codegen/"
 tags: [security, deterministic, build-loop, backpressure, static-analysis, supply-chain]
+summary: "Adds SAST, SCA, and secret scanners to the build target that the agent must run after each change, so scanner failures force the agent to fix the code"
+signals: ["Coding agents generate code that must meet security rules", "Prompt rules or MCP security tools are the only security control", "You already have security scanning tools for CI"]
+anti_signals: ["Security scanners are too slow for a per-change inner loop", "No capacity to review false positives from scanners"]
+updated_at: "2026-12-10"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/deterministic-security-scanning-build-loop.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Non-deterministic approaches to security in AI code generation (Cursor rules, MCP security tools) are fundamentally flawed because security requires absolute determinism - code is either secure or not secure, with no grey area. These approaches are merely suggestions to the LLM that may or may not be followed consistently.
@@ -46,17 +49,33 @@ security-scan:
     @exit $?
 ```
 
-Configure agent instructions to mandate build execution:
+Configure agent instructions to require the build. Note that harnesses treat such instructions as advisory: a model can skip them, so they are a request rather than a guarantee. State the rule plainly and give the reason. Emphasis words such as MUST and IMPORTANT do not make the rule hold, and on newer models they are a secondary, uncalibrated effort signal.
 
 ```markdown
 # Agent Instructions
 
-## Code Quality 
+## Code Quality
 
-After every code change, you MUST:
+After every code change:
 
 1. Run `make all` to verify that the code builds successfully and tests pass.
-2. IMPORTANT: You MUST resolve any security issues identified during compilation.
+2. Resolve the security issues that the build reports before you continue, so that a failure does not reach the next change.
+```
+
+For deterministic enforcement, gate the stop of the turn instead of the prompt. Claude Code Stop hooks run a check as a script and block the turn from ending until it passes; the official guidance states that unlike CLAUDE.md instructions, which are advisory, hooks are deterministic. Wiring `make security-scan` into a Stop hook makes the scanner impossible to skip:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "make security-scan" }
+        ]
+      }
+    ]
+  }
+}
 ```
 
 ```mermaid
@@ -103,8 +122,12 @@ graph TD
 
 ## References
 
-* [Geoffrey Huntley's blog post on secure code generation](https://ghuntley.com/secure-codegen/)
+* [Geoffrey Huntley's blog post on secure code generation](https://ghuntley.com/secure-codegen/) (2025-09-03) - primary source; full content is behind a subscription paywall, so the specific build-loop advice cannot be verified publicly
+* [Claude Code best practices](https://code.claude.com/docs/en/best-practices) - public corroboration of the gating mechanism: "Give Claude a check it can run: tests, a build" and "a Stop hook runs your check as a script and blocks the turn from ending until it passes"; "Unlike CLAUDE.md instructions which are advisory, hooks are deterministic"
+* Lance Martin (Anthropic), [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/) (December 8, 2026) - avoid boosters such as IMPORTANT, MUST, and CRITICAL, which are a secondary, uncalibrated effort signal on newer models
 * [SLSA (Supply-chain Levels for Software Artifacts)](https://slsa.dev) - Framework for supply chain security
-* [Build Systems a la Carte (Mokhov, Mitchell, Peyton Jones, POPL 2020)](https://dl.acm.org/doi/10.1145/3371091) - Formal build system theory including backpressure
+* [Build Systems à la Carte (Mokhov, Mitchell, Peyton Jones, ICFP 2018)](https://dl.acm.org/doi/10.1145/3236774) - Formal build system theory including incremental recomputation and dependencies
 * [Reproducible Builds Project](https://reproducible-builds.org) - Community initiative for verifiable builds
+* Related pattern: [Background Agent with CI Feedback](../feedback-loops/background-agent-ci.md) - the outer loop; this pattern is the per-change inner loop that runs in the agent's own workspace, while CI feedback covers the slower pipeline after the branch is pushed
+* Related pattern: [Deterministic Threat Rule Scanning](../security-safety/deterministic-threat-rule-scanning.md) - the same deterministic-control idea applied to scanning agent tool traffic for injected threats, rather than scanning generated code
 * This generalizes beyond security to any code quality or pattern enforcement

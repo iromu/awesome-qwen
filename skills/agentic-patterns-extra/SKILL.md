@@ -1,7 +1,7 @@
 ---
 name: agentic-patterns-extra
 description: >-
-  Curated catalogue of 194 agentic AI patterns across 8 categories — real-world
+  Curated catalogue of 209 agentic AI patterns and principles across 8 categories — real-world
   tricks, workflows, and mini-architectures for autonomous agents in production.
   Use this skill whenever the user asks about agent architecture, agent design
   patterns, how to solve an agent-related challenge, or wants pattern recommendations.
@@ -14,7 +14,7 @@ description: >-
   issues with autonomous agents.
 metadata:
   author: "Iván Rodríguez Murillo <wantez@gmail.com>"
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Agentic Patterns Extra
@@ -44,8 +44,9 @@ patterns are known to work there.
   documentation only.
 - `references/INDEX.md` and the pattern files under `references/<category>/` must be
   readable; they hold the detail this index points to.
-- Each pattern file carries frontmatter with `status`, `authors`, `source`, and
-  `tags`. Read the file before recommending a pattern.
+- Each pattern file carries frontmatter with `status` (one of the four maturity
+  tiers), `authors`, `source`, `tags`, `summary`, `signals`/`anti_signals`, and
+  `evidence_grade`. Read the file before recommending a pattern.
 
 ## Catalogue layout
 
@@ -60,7 +61,7 @@ patterns are known to work there.
 | Tool Use & Environment | `tool-use-environment/` | tool discovery, code-first tools, sandboxed execution |
 | UX & Collaboration | `ux-collaboration/` | human approval gates, handoffs, team configuration |
 
-`references/INDEX.md` lists all 194 files with pattern name and maturity label.
+`references/INDEX.md` lists all 209 files with pattern name and maturity label.
 Read it to narrow the field, then read the individual pattern file.
 
 ## Instructions
@@ -73,14 +74,15 @@ Read it to narrow the field, then read the individual pattern file.
    `references/orchestration-control/discrete-phase-separation.md`) before
    recommending it. It holds the implementation notes, trade-offs, and "when NOT to
    use" caveats the index omits.
-4. **Quote the maturity label** (`best-practice`, `validated-in-production`,
-   `established`, `emerging`, `proposed`, `experimental-but-awesome`) with every
-   recommendation, and keep the reference path in your answer so the user can open it.
+4. **Quote the maturity label** (`foundational`, `production`, `emerging`,
+   `proposed`) with every recommendation, and keep the reference path in your
+   answer so the user can open it.
 5. **Weigh trade-offs** — present pros and cons honestly, and add a "when NOT to
    use" note where the pattern has one.
 6. **Combine patterns** only when the task genuinely needs it; see the table below.
-7. **Check the evidence level** — `validated-in-production` and `best-practice` are
-   safer defaults than `emerging` or `proposed`.
+7. **Check the evidence level** — `foundational` and `production` are safer
+   defaults than `emerging` or `proposed`; the file's `signals`/`anti_signals`
+   say when it applies.
 
 ## Examples
 
@@ -102,9 +104,9 @@ Patterns often work best when combined:
 | **Structured Output + Reflection** | Structured output enables reliable parsing, reflection improves quality |
 | **Discrete Phase Separation + Sub-Agent Spawning** | Phase separation isolates concerns, sub-agents execute in parallel |
 | **Context Minimization + Prompt Caching** | Minimize context to reduce tokens, cache prefixes to save costs |
-| **Tool Use Steering + Code-Then-Execute** | Steering guides tool selection, code-then-execute keeps runs auditable |
-| **Multi-Agent Brainstorming + Spec-As-Test** | Brainstorming generates ideas, spec-as-test validates them |
-| **Agent Circuit Breaker + Adaptive Sandbox Fan-Out** | Circuit breaker prevents waste, fan-out scales parallel work |
+| **Tool Use Steering via Prompting + Code-Then-Execute Pattern** | Steering guides tool selection, code-then-execute keeps runs auditable |
+| **Iterative Multi-Agent Brainstorming + Specification-Driven Agent Development** | Brainstorming generates ideas, spec-driven development validates them |
+| **Agent Circuit Breaker + Adaptive Sandbox Fan-Out Controller** | Circuit breaker prevents waste, fan-out scales parallel work |
 | **Inversion of Control + Progressive Autonomy** | Let agents drive their workflow, gradually increase autonomy |
 
 ## When NOT to use patterns
@@ -124,7 +126,10 @@ Not every problem needs a pattern. Avoid over-engineering:
   team's experience rather than a settled practice.
 - Coverage is biased toward coding and research agents. Nothing here replaces a
   domain-specific safety or compliance review.
-- The catalogue is a snapshot of the upstream repository and drifts from it over time.
+- The catalogue is a snapshot of the upstream repository (re-distilled from `main`
+  at commit `6da5b20`, 2026-12-13) and drifts from it over time. Ten files are
+  sourced from the upstream `principles/` directory; the attribution notice in each
+  file says which upstream path it was reproduced from.
 
 ## Troubleshooting
 
@@ -132,7 +137,7 @@ Not every problem needs a pattern. Avoid over-engineering:
 |---------|--------------|------------|
 | A recommended pattern contradicts another | The two were picked from different categories without reading either | Read both pattern files and surface the conflict instead of blending them |
 | Recommendation looks generic | Answer came from this index alone | Read the full pattern file under `references/` before answering |
-| Recommended pattern needs infrastructure the project lacks | Maturity label ignored | Prefer `validated-in-production`/`best-practice` entries, or state the extra setup cost |
+| Recommended pattern needs infrastructure the project lacks | Maturity label ignored | Prefer `production`/`foundational` entries, or state the extra setup cost |
 | User wants a single-file fix | Over-engineering | Say that no pattern is needed and describe the direct fix |
 
 ## External resources

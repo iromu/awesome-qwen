@@ -1,11 +1,14 @@
 ---
 title: Dual-Rail Message Delivery
-status: validated-in-production
+status: emerging
 authors: ["Anton Dziatkovskii (@Palo-Alto-AI-Research-Lab)"]
 based_on: ["Chandra & Toueg (1996), unreliable failure detectors", "Helland (2012), at-least-once delivery and idempotence"]
 category: "Orchestration & Control"
 source: "https://www.cs.utexas.edu/~lorenzo/corsi/cs380d/papers/p225-chandra.pdf"
 tags: [multi-agent, coordination, message-bus, reliability, redundancy, fault-detection, human-in-the-loop, distributed-systems]
+summary: "Sends every inter-agent message on two independent channels through one entry point, alerts when the rails diverge, and requires ACKs to confirm completion"
+signals: ["Agents on separate machines or networks coordinate over one channel", "Silence could mean either nothing to do or a lost message", "Humans want to watch fleet traffic without a dashboard"]
+anti_signals: ["Agents share a process or a single machine", "Receivers cannot dedupe or handle messages idempotently", "No payload form is safe to carry on both rails"]
 evidence_grade: medium
 evidence_snapshot: "In one 5-machine fleet over ~2 months, every observed coordination outage was a silent single-channel failure rather than a message-content failure; no controlled comparison against a single-rail baseline exists."
 last_updated: "2026-07-28"
@@ -14,7 +17,6 @@ updated_at: "2026-08-21"
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/dual-rail-message-delivery.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Agents running on separate machines coordinate over a single channel: a synced folder, a queue, or a chat. That channel eventually fails, and it fails *quietly*.

@@ -3,7 +3,7 @@
 **Status:** ✅ PASSED
 **Profile:** external
 **Policy digest:** `sha256:1caeb0bf9c2e044705f32fcdbd773fea4d835d895b4e0ab20d1aaa5e28acd660`
-**Generated:** October 11, 2026 at 08:30 PM UTC
+**Generated:** December 14, 2026 at 01:28 AM UTC
 
 ## Summary
 
@@ -30,7 +30,7 @@
 - [OK] **frontmatter_valid**: Valid frontmatter for skill 'agentic-patterns-extra'
 - [OK] **folder_hierarchy**: Valid general skill structure: skills/agentic-patterns-extra/
 - [OK] **naming_convention**: Folder name 'agentic-patterns-extra' follows kebab-case convention
-- [OK] **line_count**: SKILL.md within line limit (153/500)
+- [OK] **line_count**: SKILL.md within line limit (158/500)
 - [OK] **body_heading**: Body contains a top-level heading
 - [OK] **body_recommended_section**: Found recommended section: '## Instructions' (or '## Usage')
 - [OK] **body_recommended_section**: Found recommended section: '## Examples'
@@ -41,7 +41,7 @@
 ### ✅ Semantic Version Validation
 *Validate optional metadata.version labels and require strict bumps*
 
-- [OK] **version_semver**: Valid semantic version: 1.0.0
+- [OK] **version_semver**: Valid semantic version: 1.1.0
 
 ### ✅ License Compliance
 *Validate license compliance for Skills, Rules, and Workflows*
@@ -61,8 +61,8 @@
 ### ✅ Code Integrity & Hygiene
 *Validate dead links, dependencies, and static Python test-file discovery*
 
-- [OK] **dead_links_scan**: Checking 196 markdown files for dead links
-- [OK] **dead_links**: All relative links valid in 196 markdown file(s)
+- [OK] **dead_links_scan**: Checking 211 markdown files for dead links
+- [OK] **dead_links**: All relative links valid in 211 markdown file(s)
 - [OK] **dependencies**: No dependency files found (requirements.txt, pyproject.toml)
 - [OK] **test_discovery**: No standard Python test-file candidates found; target tests were not executed and coverage was not measured. Consider adding tests.
 
@@ -75,13 +75,13 @@
 
 | Severity | Issue | Location |
 |----------|-------|----------|
-| [LOW] LOW | Isolated invisible character(s) (1): VARIATION SELECTOR-16 | <code>references/ux-collaboration/dev-tooling-assumptions-reset.md:79</code> |
+| [LOW] LOW | Isolated invisible character(s) (1): VARIATION SELECTOR-16 | <code>references/ux-collaboration/dev-tooling-assumptions-reset.md:87</code> |
 
 <details>
 <summary>View Details</summary>
 
 **1. Isolated invisible character(s) (1): VARIATION SELECTOR-16**
-- File: `references/ux-collaboration/dev-tooling-assumptions-reset.md:79`
+- File: `references/ux-collaboration/dev-tooling-assumptions-reset.md:87`
 - Check: `isolated_invisible_char`
 - Content: `- Emoji reactions (❤️ 😃)`
 - Fix: Likely a copy-paste artifact. Remove if not intentional.
@@ -109,7 +109,7 @@
 |----------|-------|----------|
 | [MED] MEDIUM | SKILL_SPEC recommended field missing: 'version' | <code>agentic-patterns-extra/SKILL.md</code> |
 | [MED] MEDIUM | SKILL_SPEC recommended field missing: 'metadata.tags' | <code>agentic-patterns-extra/SKILL.md</code> |
-| [LOW] LOW | Description very long (836 chars, recommend 50-150) | <code>agentic-patterns-extra/SKILL.md</code> |
+| [LOW] LOW | Description very long (851 chars, recommend 50-150) | <code>agentic-patterns-extra/SKILL.md</code> |
 
 <details>
 <summary>View Details</summary>
@@ -124,7 +124,7 @@
 - Check: `quality_correctness`
 - Fix: Add 'tags' under metadata: — Categorization tags (under metadata:, list of 1-5 items)
 
-**3. Description very long (836 chars, recommend 50-150)**
+**3. Description very long (851 chars, recommend 50-150)**
 - File: `agentic-patterns-extra/SKILL.md`
 - Check: `quality_discoverability`
 - Fix: Keep descriptions concise for progressive disclosure

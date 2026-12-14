@@ -1,10 +1,10 @@
 ---
 title: Multi-Platform Communication Aggregation
-status: emerging
+status: proposed
 authors:
   - Lucas Carlson
 based_on:
-  - Anthropic (Claude Code)
+  - Lucas Carlson (practitioner-contributed skill setup)
 category: Tool Use & Environment
 source: 'https://github.com/anthropics/claude-code'
 tags:
@@ -15,16 +15,14 @@ tags:
   - unified-interface
 slug: multi-platform-communication-aggregation
 id: multi-platform-communication-aggregation
-summary: >-
-  Create unified search interface that queries all communication platforms in
-  parallel and aggregates results into consistent format, enabling single-query
-  cross-platform search with minimal latency through parallel execution.
-updated_at: '2026-01-05'
+summary: "Queries every communication platform in parallel through adapters that share one schema, then merges, deduplicates, and ranks the results"
+signals: ["Users search for messages without knowing which platform holds them", "Each platform has a CLI or API with search support", "Cross-platform audit or compliance searches"]
+anti_signals: ["All communication is on one platform", "Privacy rules do not allow aggregating data across platforms"]
+updated_at: '2026-10-13'
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/multi-platform-communication-aggregation.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Users communicate across multiple platforms (email, Slack, iMessage, etc.) and need to search for information that might exist in any of them. Searching each platform manually is slow and error-prone. An agent tasked with "find what X said about Y" must know which platform to check—or check all of them.
@@ -135,7 +133,7 @@ Results presented in unified table, grouped by platform.
 
 * Sub-Agent Spawning pattern for parallel execution
 * LLM Map-Reduce pattern for result aggregation
-* Claude Code `/search-all` skill implementation
-* **Academic**: Callan, J. (2020). *Federated Search: From Theory to Practice*
+* **Academic**: Shokouhi, M. (2013). *Federated Search*. Foundations and Trends in Information Retrieval 6(4-5) - the standard survey of federated search; the earlier "Callan (2020)" citation in this file could not be found in any index and has been removed
+* Practitioner-contributed: the aggregation design and the `/search-all` skill example come from the author's personal Claude Code skill setup; Anthropic documents no such built-in skill, and the source repository below is the CLI the skill runs in, not a description of this pattern
 
 - Primary source: https://github.com/anthropics/claude-code

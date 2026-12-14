@@ -1,18 +1,20 @@
 ---
 title: Context Budget as a Governed Resource
-status: validated-in-production
+status: emerging
 authors: ["James Ross (@jimy-r)"]
 based_on: ["Anthropic context-engineering guidance", "Agent Workspace Architecture (production workspace)"]
 category: "Context & Memory"
 source: "https://github.com/jimy-r/agent-workspace-architecture/blob/main/PATTERNS.md#9-context-is-a-budget-not-a-constant"
 tags: [context-budget, token-costs, ghost-tokens, compaction, scheduled-agents]
+summary: "Measures always-loaded context per source, alerts on trend growth, and puts hard spend caps and fan-out bounds on unattended agent runs"
+signals: ["Files are auto-loaded into every agent session", "Agents run unattended on a schedule", "Multi-agent workflows fan out based on discovered data"]
+anti_signals: ["No always-loaded context and no unattended runs", "Cap sizing would abort legitimately heavy runs you cannot bound"]
 last_updated: "2026-06-11"
 updated_at: "2026-07-23"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/context-budget-as-a-governed-resource.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Always-loaded context accretes silently. Instruction files, memory indexes, skill descriptions, and hook configuration each add "ghost tokens" the agent pays on every turn of every session. No single addition is big; the aggregate grows a few percent a week. Quality degrades, costs climb, and nothing fails loudly enough to notice. Unattended agents make it worse: scheduled jobs spend tokens with nobody watching, so one job's appetite regression can run for weeks.

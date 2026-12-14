@@ -1,6 +1,6 @@
 ---
 title: Tree-of-Thought Reasoning
-status: established
+status: emerging
 authors:
   - Nikola Balic (@nibzard)
 based_on:
@@ -13,15 +13,14 @@ tags:
   - search
 slug: tree-of-thought-reasoning
 id: tree-of-thought-reasoning
-summary: >-
-  Explore a search tree of intermediate thoughts instead of a single chain for
-  complex problems, with branching, scoring, pruning, and backtracking.
-updated_at: '2026-01-05'
+summary: "Expands a tree of candidate reasoning steps, scores partial states, prunes weak branches, and picks the best path instead of one linear chain"
+signals: ["Complex planning, math, or code tasks where the first path often fails", "A good evaluation function or external verifier exists", "Task needs explicit backtracking"]
+anti_signals: ["Simple linear tasks", "Tight latency or token budget (explicit trees cost substantially more tokens than chain-of-thought)"]
+updated_at: '2026-10-13'
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/tree-of-thought-reasoning.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Linear reasoning commits early to one path and can fail silently when intermediate assumptions are wrong. On complex planning or synthesis tasks, this causes premature convergence, weak recovery from mistakes, and missed alternatives that a broader search would discover.
@@ -51,16 +50,16 @@ Apply when tasks benefit from exploring many potential strategies—puzzles, cod
 
 Algorithm variants: BFS for exhaustive exploration, DFS for deep paths with limited memory, Beam search for memory-constrained scenarios with good heuristics.
 
+**Reasoning-model context (2024-2026):** RL-trained reasoning models such as OpenAI's o1 and its successors internalize much of this deliberate search at inference time ([Learning to Reason with LLMs](https://openai.com/index/learning-to-reason-with-llms/)). This pushes explicit ToT scaffolds toward verifier-guided work (where an external evaluator still prunes branches) and non-frontier models. See [Language Agent Tree Search (LATS)](../orchestration-control/language-agent-tree-search-lats.md) and [Inference-Time Scaling](../orchestration-control/inference-time-scaling.md).
+
 ## Trade-offs
 
-* **Pros:** Covers more possibilities; improves reliability on hard tasks (22-28% over CoT on multi-step reasoning); enables explicit backtracking from failed paths.
-* **Cons:** Higher compute cost (3-10x more tokens than Chain-of-Thought); needs a good evaluation function to guide search; inherently slower latency. Best for complex planning, mathematical reasoning, and code generation—overkill for simple linear tasks.
+* **Pros:** Covers more possibilities; improves reliability on hard search tasks (on Game of 24, the paper reports 4% accuracy for chain-of-thought prompting versus 74% for ToT); enables explicit backtracking from failed paths.
+* **Cons:** Higher compute cost (substantially more tokens than chain-of-thought; the paper does not publish a token multiplier); needs a good evaluation function to guide search; inherently slower latency. Best for complex planning, mathematical reasoning, and code generation—overkill for simple linear tasks.
 
 ## References
 
 * [Tree of Thoughts: Deliberate Problem Solving with Large Language Models](https://arxiv.org/abs/2305.10601) (Yao et al., 2023)
-* [Self-Consistency Improves Chain of Thought Reasoning](https://arxiv.org/abs/2203.11171) (Wang et al., 2022)
-* [Language Agent Tree Search](https://arxiv.org/abs/2310.04406) (Zhou et al., 2023)
-* [Graph of Thoughts](https://arxiv.org/abs/2308.09687) (Besta et al., 2024)
-
----
+* [Self-Consistency Improves Chain of Thought Reasoning](https://arxiv.org/abs/2203.11171) (Wang et al., 2022) — foundational multi-path exploration method that ToT extends
+* [Language Agent Tree Search](https://arxiv.org/abs/2310.04406) (Zhou et al., 2023) — extends ToT with MCTS and value backpropagation
+* [Graph of Thoughts](https://arxiv.org/abs/2308.09687) (Besta et al., 2024) — generalizes ToT to arbitrary graph structures with thought aggregation

@@ -17,22 +17,21 @@ tags:
   - latent-demand
 slug: latent-demand-product-discovery
 id: latent-demand-product-discovery
-summary: >-
-  TODO: Add a concise summary for "Latent Demand Product Discovery" describing
-  the pattern's purpose and key benefits.
+summary: "Builds hackable, extensible products, watches how power users repurpose them, and turns the most frequent workarounds into supported features"
+signals: ["Product can expose hooks, plugins, or configuration to users", "Unclear which features have real demand", "Analytics can detect unexpected usage patterns"]
+anti_signals: ["No analytics or monitoring to detect usage patterns", "Power user behavior does not represent mainstream needs"]
 updated_at: '2026-01-05'
 ---
 
-<!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/latent-demand-product-discovery.md (Apache-2.0). The text below is reproduced from that
+<!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/principles/latent-demand-product-discovery.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 When building agent products, it's difficult to know which features will have real product-market fit before investing significant engineering effort. Traditional feature development relies on user interviews and surveys, which may not reveal how users would actually adapt tools to their needs.
 
 ## Solution
 
-Build products that are intentionally **hackable and extensible** products, then observe how power users "abuse" or repurpose features for unintended use cases. This reveals latent demand—real user needs demonstrated through behavior rather than stated preferences. Once you identify these patterns, productize them for all users.
+Build products that are intentionally **hackable and extensible**, then observe how power users "abuse" or repurpose features for unintended use cases. This reveals latent demand—real user needs demonstrated through behavior rather than stated preferences. Once you identify these patterns, productize them for all users.
 
 **Key principles:**
 

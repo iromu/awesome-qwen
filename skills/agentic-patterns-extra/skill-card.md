@@ -1,5 +1,5 @@
 ## Description: <br>
-Curated catalogue of 194 agentic AI patterns across 8 categories — context and memory, feedback loops, learning and adaptation, orchestration and control, reliability and evaluation, security and safety, tool use and environment, UX and collaboration — used to look up a proven pattern for an agent design question, diagnose an agent misbehaving in production, or compare two candidate approaches. <br>
+Curated catalogue of 209 agentic AI patterns and principles across 8 categories — context and memory, feedback loops, learning and adaptation, orchestration and control, reliability and evaluation, security and safety, tool use and environment, UX and collaboration — used to look up a proven pattern for an agent design question, diagnose an agent misbehaving in production, or compare two candidate approaches. <br>
 
 This skill is ready for commercial/non-commercial use. <br>
 
@@ -25,15 +25,15 @@ Risk: Review before execution as proposals could introduce incorrect or misleadi
 Mitigation: Review and scan skill before deployment. <br>
 
 ## Reference(s): <br>
-- [references/INDEX.md (complete registry of all 194 pattern files)](references/INDEX.md) <br>
-- [references/context-memory/ (23 context and memory pattern files)](references/context-memory/) <br>
-- [references/feedback-loops/ (20 feedback-loop pattern files)](references/feedback-loops/) <br>
-- [references/learning-adaptation/ (9 learning and adaptation pattern files)](references/learning-adaptation/) <br>
-- [references/orchestration-control/ (45 orchestration and control pattern files)](references/orchestration-control/) <br>
-- [references/reliability-eval/ (24 reliability and evaluation pattern files)](references/reliability-eval/) <br>
-- [references/security-safety/ (22 security and safety pattern files)](references/security-safety/) <br>
-- [references/tool-use-environment/ (33 tool use and environment pattern files)](references/tool-use-environment/) <br>
-- [references/ux-collaboration/ (16 UX and collaboration pattern files)](references/ux-collaboration/) <br>
+- [references/INDEX.md (complete registry of all 209 pattern files)](references/INDEX.md) <br>
+- [references/context-memory/ (23 pattern files)](references/context-memory/) <br>
+- [references/feedback-loops/ (13 pattern files)](references/feedback-loops/) <br>
+- [references/learning-adaptation/ (12 pattern files)](references/learning-adaptation/) <br>
+- [references/orchestration-control/ (63 pattern files)](references/orchestration-control/) <br>
+- [references/reliability-eval/ (32 pattern files)](references/reliability-eval/) <br>
+- [references/security-safety/ (26 pattern files)](references/security-safety/) <br>
+- [references/tool-use-environment/ (22 pattern files)](references/tool-use-environment/) <br>
+- [references/ux-collaboration/ (18 pattern files)](references/ux-collaboration/) <br>
 - [agentic-patterns.com (interactive pattern explorer, compare tool, decision guide)](https://agentic-patterns.com) <br>
 - [agentic-patterns.com/llms.txt (machine-readable pattern documentation)](https://agentic-patterns.com/llms.txt) <br>
 - [nibzard/awesome-agentic-patterns (upstream catalogue this skill distils)](https://github.com/nibzard/awesome-agentic-patterns) <br>
@@ -46,14 +46,14 @@ Mitigation: Review and scan skill before deployment. <br>
 **Other Properties Related to Output:** [None — documentation-only index; it reads reference files and answers. It never writes files, runs shell commands or makes API/tool calls, and per its own 'When NOT to use' section it should decline simple one-off tasks, deterministic workflows, tiny codebases and sub-second real-time paths.] <br>
 
 ## Evaluation Tasks: <br>
-Validated against 8 eval cases in `evals/evals.json`: 6 pattern-recommendation scenarios (runaway tool calls, mid-task context exhaustion, a 400-file monorepo migration, an exfiltration-proofing proof, a runaway scheduled job, and embedding-versus-grep retrieval) whose assertions check that the answer names the correct `references/<category>/<pattern>.md` path, quotes its maturity label and keeps write scopes separate; plus 2 routing checks — one core-pattern question that must route to `agentic-patterns-core` and one Postgres indexing question that must not trigger this skill at all. The October 2026 SkillEvaluator run added 9 automated validator checks, all passing (frontmatter/structure, naming, line count, body sections, optional files, author format, semantic version, license, secrets, dead-link scan over 196 markdown files, dependency and test discovery, unicode scan, and the A-quality dimension scoring). <br>
+Validated against 8 eval cases in `evals/evals.json`: 6 pattern-recommendation scenarios (runaway tool calls, mid-task context exhaustion, a 400-file monorepo migration, an exfiltration-proofing proof, a runaway scheduled job, and embedding-versus-grep retrieval) whose assertions check that the answer names the correct `references/<category>/<pattern>.md` path, quotes its maturity label and keeps write scopes separate; plus 2 routing checks — one core-pattern question that must route to `agentic-patterns-core` and one Postgres indexing question that must not trigger this skill at all. The December 2026 SkillEvaluator run after the upstream re-distillation added 9 automated validator checks, all passing (frontmatter/structure, naming, line count, body sections, optional files, author format, semantic version, license, secrets, dead-link scan over 211 markdown files, dependency and test discovery, unicode scan, and the A-quality dimension scoring). <br>
 
 ## Evaluation Metrics Used: <br>
 Reported benchmark dimensions: <br>
 - Correctness: Whether the recommended pattern actually exists in `references/` and is described faithfully — including its maturity label and 'when NOT to use' caveat — rather than a plausible-sounding invented pattern. <br>
 - Discoverability: Whether the skill fires on agent-architecture, reliability, security and tool-use questions and stays silent on core-pattern questions owned by `agentic-patterns-core` and on non-agentic work such as database indexing. <br>
 - Reliability: Whether the skill reaches the expected pattern recommendation and reference path consistently across repeat runs. <br>
-- Efficiency: Whether it narrows the 194-file catalogue through `references/INDEX.md` and answers without unnecessary steps or context overhead. <br>
+- Efficiency: Whether it narrows the 209-file catalogue through `references/INDEX.md` and answers without unnecessary steps or context overhead. <br>
 
 
 
@@ -67,6 +67,6 @@ Reported benchmark dimensions: <br>
 | Efficiency | 100.0 | — | — |
 
 ## Skill Version(s): <br>
-1.0.0 (source: frontmatter) <br>
+1.1.0 (source: frontmatter) <br>
 
 

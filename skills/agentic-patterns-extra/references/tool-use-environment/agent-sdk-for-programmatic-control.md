@@ -1,16 +1,22 @@
 ---
 title: Agent SDK for Programmatic Control
-status: emerging
+status: production
 authors: ["Nikola Balic (@nibzard)"]
-based_on: ["Anthropic (Claude Code SDK example)"]
+based_on: ["Anthropic (Claude Agent SDK)"]
 category: Tool Use & Environment
-source: "https://www.nibzard.com/claude-code"
+source: "https://github.com/anthropics/claude-agent-sdk-python"
 tags: [sdk, automation, ci/cd, programmatic access, scripting, api, headless agent]
+summary: "Exposes agent functions through an SDK and CLI so code can run the agent headless with set tools, permissions, and resource limits"
+signals: ["Agent must run in CI/CD pipelines or scheduled jobs", "Batch processing across many files or projects", "Building custom apps or UIs on an agent backend"]
+anti_signals: ["Microservices architecture that prefers REST or gRPC APIs", "High-frequency calls", "Task needs conversational clarification"]
+related: ["cli-native-agent-orchestration", "surface-scoped-system-prompt", "failover-aware-model-fallback", "sandboxed-tool-authorization", "llm-observability"]
+updated_at: "2026-12-12"
+last_reviewed: "2026-12-11"
+review_verdict: "confirmed"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/agent-sdk-for-programmatic-control.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Interactive terminal or chat interfaces are suitable for many agent tasks, but not for all. Integrating agent capabilities into automated workflows (e.g., CI/CD pipelines, scheduled jobs, batch processing) or building more complex applications on top of core agent functionalities requires a programmatic interface.
@@ -28,6 +34,8 @@ Provide a Software Development Kit (SDK) that exposes the agent's core functiona
 -   Implement fine-grained permission management and authorization scopes.
 
 The SDK typically includes libraries, command-line interfaces (CLIs) for scripting, and documentation for headless or embedded use of the agent.
+
+As of 2026 this is mainstream vendor territory rather than a niche: Anthropic ships the Claude Agent SDK (renamed from "Claude Code SDK" in September 2025) with TypeScript and Python packages, and OpenAI (Agents SDK) and Google (Agent Development Kit) offer comparable programmatic agent control.
 
 ## Example (SDK integration)
 
@@ -49,13 +57,15 @@ flowchart TD
     G --> L[Custom Tools]
 ```
 
-## Example CLI Usage (Conceptual, from Claude Code SDK info):
+## Example CLI Usage (Conceptual, from Claude Agent SDK info):
 
 ```bash
 $ claude -p "what did i do this week?" \
   --allowedTools Bash(git log:*) \
   --output-format json
 ```
+
+With Claude Code v2.1.302 or later, `claude -p` runs start in Manual mode when nothing sets a permission mode, and a call that needs approval is denied in that mode unless something approves it; pass `--permission-prompts none` when nobody is available to answer permission prompts, for example in a scheduled job.
 
 ## How to use it
 
@@ -71,7 +81,7 @@ $ claude -p "what did i do this week?" \
 
 - Microservices architecture (prefer REST/gRPC APIs)
 - Language and framework independence is critical
-- High-frequency calls (>100/sec) or real-time streaming
+- High-frequency calls
 
 **Implementation guidance:**
 
@@ -82,12 +92,14 @@ $ claude -p "what did i do this week?" \
 ## Trade-offs
 
 * **Pros:** Enables automation and CI/CD integration; provides fine-grained control over permissions, resources, and observability; supports batch processing and custom UIs.
-* **Cons:** Introduces integration coupling and environment-specific upkeep; loses conversational interactivity and clarification; requires programmatic error handling with robust retry/fallback logic.
+* **Cons:** Introduces integration coupling and environment-specific upkeep; loses conversational interactivity and clarification; requires programmatic error handling with careful retry and fallback logic.
+* **Managed Agents:** A hosted agent harness that runs the agent loop, with sessions in an Anthropic-managed cloud sandbox or a self-hosted sandbox on your own infrastructure. You use it from the SDK for your language, the `ant` CLI, or the REST API, when you want Anthropic to host the agent.
 
 ## References
 
--   Based on the description of the Claude Code SDK in "Mastering Claude Code: Boris Cherny's Guide & Cheatsheet," section VI.
--   OpenAI Agents SDK (Swarm framework): https://github.com/openai/openai-agents-python
+-   [Claude Agent SDK (Python)](https://github.com/anthropics/claude-agent-sdk-python) and [Claude Agent SDK (TypeScript)](https://github.com/anthropics/claude-agent-sdk-typescript) - official SDK packages; the SDK was renamed from "Claude Code SDK" in September 2025
+-   [Run Claude Code programmatically](https://code.claude.com/docs/en/headless) - official documentation for non-interactive CLI usage and output formats
+-   OpenAI Agents SDK: https://github.com/openai/openai-agents-python
 -   Google Agent Development Kit (ADK): https://github.com/google/adk-python
-
-[Source](https://www.nibzard.com/claude-code)
+-   Distinct from [CLI-Native Agent Orchestration](../tool-use-environment/cli-native-agent-orchestration.md): that pattern scripts an existing interactive CLI from the outside, while this pattern embeds the agent engine as a library inside your application
+-   Supplementary practitioner overview (author's cheatsheet, May 2025): https://www.nibzard.com/claude-code

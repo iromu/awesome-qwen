@@ -1,16 +1,21 @@
 ---
 title: Initializer-Maintainer Dual Agent Architecture
-status: validated-in-production
+status: emerging
 authors: ["Nikola Balic (@nibzard)"]
 based_on: ["Anthropic Engineering Team", "Cursor Engineering (Planner-Worker Architecture)"]
 category: Orchestration & Control
 source: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
 tags: [long-running-agents, session-handoff, lifecycle-specialization, project-bootstrap, incremental-development]
+summary: "Uses a one-time initializer agent to create the feature list, progress files, and bootstrap script, then a coding agent that builds the features from that plan, in one continuous session or in several sessions"
+signals: ["Projects need many agent sessions over days or weeks", "Applications have many discrete features to track", "Context loss between sessions is costly"]
+anti_signals: ["Small, single-session tasks", "Exploratory or research projects with no clear feature list up front"]
+updated_at: "2026-12-12"
+last_reviewed: "2026-12-10"
+review_verdict: "changed"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/initializer-maintainer-dual-agent.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Long-running agent projects face distinct failure modes at different lifecycle stages:
@@ -22,11 +27,11 @@ Long-running agent projects face distinct failure modes at different lifecycle s
 
 ## Solution
 
-Implement a two-agent architecture with lifecycle-specialized responsibilities:
+Implement a two-agent architecture with lifecycle-specialized responsibilities. In the reference implementation both roles are the same harness with only a different initial user prompt (the system prompt, tools, and harness are identical); "two agents" is a prompt-level distinction, not two deployed systems.
 
 **1. Initializer Agent** (runs once at project start):
 
-- Creates comprehensive feature list with all requirements
+- Creates the immutable feature list with all requirements (the artifact and its enforcement rules are covered in [Feature List as Immutable Contract](../orchestration-control/feature-list-as-immutable-contract.md))
 - Establishes progress tracking artifacts (e.g., `progress.txt`)
 - Sets up environment bootstrap scripts (e.g., `init.sh`)
 - Configures testing infrastructure
@@ -52,7 +57,7 @@ sequenceDiagram
     participant Git as Git Repository
 
     Note over Init: Runs ONCE at project start
-    Init->>FS: Create feature-list.json (200+ items, all "passes: false")
+    Init->>FS: Create feature list (see Feature List as Immutable Contract)
     Init->>FS: Create init.sh (environment bootstrap)
     Init->>FS: Create progress.txt (empty log)
     Init->>Git: Initial commit with foundation
@@ -74,9 +79,11 @@ sequenceDiagram
 
 ## How to use it
 
+**Currency (December 2026):** The harness report of March 2026 drops the session split. Anthropic ran the build as one continuous session and dropped the context resets, because Claude Opus 4.5 largely removed the habit to wrap up early near the context limit. The build ran as one continuous session with automatic compaction. The build of the updated harness ran for more than two hours without the one-feature-at-a-time decomposition that Opus 4.5 needed. In that report, the one-time plan stays: without the planner, the generator under-scoped the work. Sources: [Harness design for long-running apps](https://www.anthropic.com/engineering/harness-design-long-running-apps) (2026-03-24); [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) (2025-11-26).
+
 **Best for:**
 
-- Projects requiring many sessions to complete (days/weeks of agent work)
+- Projects that take days or weeks of agent work, in one session or in several
 - Complex applications with 50+ discrete features
 - Scenarios where context loss between sessions is costly
 - Teams using agents for sustained development, not one-shot tasks
@@ -89,19 +96,14 @@ sequenceDiagram
    - Progress tracking file structure
 
 2. **Design the Coding Agent prompt**: Focus on incremental progress
-   - Session bootstrapping ritual (read context first)
+   - Session bootstrapping ritual (read context first), only when the work runs in more than one session
    - Single-feature focus
    - Mandatory testing before marking complete
    - Commit discipline
 
-3. **Define the handoff artifacts**:
-   ```
-   project/
-   ├── feature-list.json    # All features with pass/fail status
-   ├── progress.txt         # Running log of decisions and work
-   ├── init.sh              # One-command environment startup
-   └── .git/                # Descriptive commits as context
-   ```
+3. **Define the handoff artifacts**: the feature list is specified in [Feature List as Immutable Contract](../orchestration-control/feature-list-as-immutable-contract.md). The progress log and the one-command bootstrap script are for the form with more than one session. A continuous session compacts the context instead.
+
+4. **Select the form of the run**: use one continuous session when the harness compacts the context automatically and the model stays coherent. Use one session per feature only when a limit or an approval step stops the run. Use it also when the model needs the smaller scope to stay coherent.
 
 ## Trade-offs
 
@@ -124,6 +126,8 @@ sequenceDiagram
 ## References
 
 * [Anthropic Engineering: Effective Harnesses for Long-Running Agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-* [Cursor: Scaling long-running autonomous coding](https://cursor.com/blog/scaling-agents)
+* [Cursor: Scaling long-running autonomous coding](https://cursor.com/blog/scaling-agents) (January 14, 2026)
+* Related: [Feature List as Immutable Contract](../orchestration-control/feature-list-as-immutable-contract.md) — owns the feature-list artifact and its enforcement rules. Distinct from that pattern: this one owns the session lifecycle (who runs once, who runs repeatedly) around that artifact.
+* Related: [Planner-Worker Separation for Long-Running Agents](../orchestration-control/planner-worker-separation-for-long-running-agents.md) — splits planning from execution at runtime. Distinct from that pattern: this one separates project bootstrap from incremental delivery over the project's lifetime, and both roles share one harness.
 * Related: [Filesystem-Based Agent State](../context-memory/filesystem-based-agent-state.md)
 * Related: [Proactive Agent State Externalization](../context-memory/proactive-agent-state-externalization.md)

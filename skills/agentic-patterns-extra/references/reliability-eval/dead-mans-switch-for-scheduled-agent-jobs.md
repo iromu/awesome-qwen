@@ -1,18 +1,20 @@
 ---
 title: Dead-Man's Switch for Scheduled Agent Jobs
-status: validated-in-production
+status: emerging
 authors: ["James Ross (@jimy-r)"]
 based_on: ["Healthchecks.io-style cron monitoring (inverted to success-sentinel checking)"]
 category: "Reliability & Eval"
 source: "https://github.com/jimy-r/agent-workspace-architecture/blob/main/PATTERNS.md"
 tags: [scheduled-agents, silent-failure, watchdog, observability, automation]
+summary: "Each scheduled job writes a success sentinel to its log, and a separate checker files a task when the sentinel is missing or stale"
+signals: ["Two or more scheduled agent jobs run unattended", "Jobs can fail silently from expired tokens, scheduler errors, or permission changes", "Durable per-run logs exist"]
+anti_signals: ["Jobs run but produce wrong output, which a sentinel does not detect", "Only on-demand jobs with no regular cadence"]
 last_updated: "2026-06-10"
 updated_at: "2026-07-23"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/dead-mans-switch-for-scheduled-agent-jobs.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 An agent workspace accumulates scheduled jobs: a morning digest, a background task manager, a weekly self-audit, a memory consolidation pass. These fail silently. A scheduler misconfiguration, an expired OAuth token, or a permission regression doesn't throw an error anywhere a human looks — the job's logs simply stop appearing. Nothing watches for absence, so a broken daily job can stay broken for weeks before anyone notices the output is missing.

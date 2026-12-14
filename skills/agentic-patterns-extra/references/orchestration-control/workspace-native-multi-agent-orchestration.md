@@ -1,16 +1,19 @@
 ---
 title: Workspace-Native Multi-Agent Orchestration
-status: emerging
+status: proposed
 authors: ["John Xie (@johnxie)"]
-based_on: ["Taskade AI Agents (example implementation)"]
+based_on: ["Taskade AI Agents (example implementation; John Xie is Taskade's co-founder and CEO)"]
 category: "Orchestration & Control"
-source: "https://taskade.com/agents"
+source: "https://ojs.aaai.org/aimagazine/index.php/aimagazine/article/view/537"
 tags: [multi-agent, orchestration, workflow-automation, workspace, mcp, knowledge-base, persistent-memory, integrations, collaboration]
+summary: "Runs agents inside the team's workspace platform so they share its memory, knowledge sources, event triggers, and integrations with humans"
+signals: ["Agent tooling is separate from where the team works", "Non-engineers need to create and version agents", "Multi-agent workflows need shared context and event triggers"]
+anti_signals: ["Team cannot accept coupling to one workspace platform", "Workflows need custom agent code the platform cannot run"]
+updated_at: "2026-12-08"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/workspace-native-multi-agent-orchestration.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Many teams struggle to run agentic workflows because their agent tooling is separate from their day-to-day collaboration environment. The result is fragmented context, brittle integrations, and high setup overhead.
@@ -70,9 +73,9 @@ graph TD
 
 ## References
 
-- [Taskade AI Agents](https://taskade.com/agents)
-- [Taskade MCP Server](https://github.com/taskade/mcp)
-- [Taskade AI App Builder](https://taskade.com/ai/apps)
-- [Taskade Automations](https://taskade.com/automate)
-- Nii, H. P. (1986). [Blackboard Systems: A Survey](https://doi.org/10.1145/6499.6503). AI Magazine.
-- Gelernter, D. (1985). [Generative Communication in Linda](https://doi.org/10.1145/2166.2168). ACM TOPLAS.
+- Example implementation (vendor pages): [Taskade AI Agents](https://taskade.com/agents), [Taskade MCP Server](https://github.com/taskade/mcp)
+- [Model Context Protocol](https://modelcontextprotocol.io) — open standard for the standardized integration surface above
+- [Anthropic: Introducing the Model Context Protocol](https://www.anthropic.com/news/model-context-protocol)
+- Nii, H. P. (1986). [Blackboard Systems: The Blackboard Model of Problem Solving and the Evolution of Blackboard Architectures](https://ojs.aaai.org/aimagazine/index.php/aimagazine/article/view/537). AI Magazine, 7(2) (DOI: 10.1609/aimag.v7i2.537).
+- Gelernter, D. (1985). [Generative Communication in Linda](https://doi.org/10.1145/2363.2433). ACM TOPLAS.
+- Related patterns: [Board-Mediated Async Inter-Agent Coordination](../orchestration-control/board-mediated-inter-agent-coordination.md) coordinates agents with each other through a shared board, while this pattern embeds agents in the human team workspace so people and agents share the same memory, triggers, and integrations.

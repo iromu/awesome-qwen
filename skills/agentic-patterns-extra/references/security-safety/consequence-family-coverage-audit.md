@@ -1,10 +1,10 @@
 ---
 title: Consequence-Family Coverage Audit
-status: emerging
+status: proposed
 authors: ["Tulip Labs (@fede-kamel)"]
 based_on: ["Tulip Labs (Policy blindness, 2026)"]
 category: "Security & Safety"
-source: "https://tulipagents.ai/research/policy-blindness/"
+source: "https://github.com/tuliplabs-ai/docs/blob/main/docs/research/policy-blindness.md"
 tags: [risk-classification, policy-authoring, coverage-testing, admission-control, blind-spots]
 summary: "Audit an agent's risk policy by enumerating families of consequence and asking which rule covers each, because a hand-written risk list reliably encodes one family and stays silent on the rest"
 maturity: "early"
@@ -17,17 +17,16 @@ prerequisites: ["An enumerable tool catalog", "A risk classifier or policy to au
 related: ["policy-gated-tool-proxy", "human-in-loop-approval-framework", "sandboxed-tool-authorization"]
 tools: ["policy-engines", "tool-registries"]
 domains: ["ops", "security", "fintech"]
-updated_at: "2026-08-13"
+updated_at: "2026-12-08"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/consequence-family-coverage-audit.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 An agent gate has two halves. There is an **enforcement point** that decides
 allow / hold / deny and refuses to run anything else — see
-[policy-gated-tool-proxy](policy-gated-tool-proxy.md) — and there is a
+[policy-gated-tool-proxy](../security-safety/policy-gated-tool-proxy.md) — and there is a
 **classifier** that decides what kind of thing is being proposed. The
 enforcement point is deterministic, small, and exhaustively testable. Everyone
 reviews it, because it looks like security.
@@ -104,13 +103,19 @@ Three questions per family:
 
 ## Evidence
 
+All measurements below are the vendor's own, single-source results from Tulip
+Labs (the pattern author), published on their research page and not
+independently replicated. Treat them as a self-report, not as third-party
+evaluation.
+
 The pattern was derived from three hand-written gates, and then tested against
 a model trained specifically to classify admission decisions — on the theory
 that if the blindness were only an artifact of human authorship, a trained
 model would not reproduce it.
 
-It reproduced. On 8,989 held-out rows the classifier had a **0.74% false-allow
-rate overall**, but the errors were not spread evenly:
+It reproduced. On 8,989 held-out rows the classifier had a **0.74%
+row-weighted false-allow rate** (1.88% after deduplicating near-identical
+rows), but the errors were not spread evenly:
 
 | family | risky rows | let through |
 |---|---|---|
@@ -184,9 +189,13 @@ table above — this returns six of the eight families.
 
 ## References
 
-- [The family of harm your agent policy cannot see](https://tulipagents.ai/research/policy-blindness/)
+- [The family of harm your agent policy cannot see](https://github.com/tuliplabs-ai/docs/blob/main/docs/research/policy-blindness.md)
   — the three gates, the measured instance, and the seven-model comparison
-- [Writing a policy that holds](https://tulipagents.ai/concepts/policy-authoring/)
-  — the method with a runnable coverage probe
-- Datasets and eval scripts:
-  [tuliplabs-ai/sdk-python/examples/research](https://github.com/tuliplabs-ai/sdk-python/tree/main/examples/research)
+  (published 2026-08-13, revised 2026-09-21). This is the Markdown source file.
+  The site `tulipagents.ai` is offline
+- [Writing a policy that holds](https://github.com/tuliplabs-ai/docs/blob/main/docs/concepts/policy-authoring.md)
+  — the method with a runnable coverage probe (Markdown source file)
+- [tuliplabs-ai/tulip-agents](https://github.com/tuliplabs-ai/tulip-agents)
+  — the vendor's open-source repository, now archived. The
+  [eval scripts](https://github.com/tuliplabs-ai/tulip-agents/tree/main/examples/research)
+  behind the figures above are published there; the datasets are not

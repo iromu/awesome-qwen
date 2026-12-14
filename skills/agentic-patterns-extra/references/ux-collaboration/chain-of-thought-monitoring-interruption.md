@@ -15,16 +15,14 @@ tags:
   - ux
 slug: chain-of-thought-monitoring-interruption
 id: chain-of-thought-monitoring-interruption
-summary: >-
-  Implement active surveillance of agent reasoning with capability to interrupt and
-  redirect before completing flawed execution sequences, preventing wasted time on
-  fundamentally wrong approaches.
-updated_at: '2026-01-05'
+summary: "Streams agent reasoning and tool calls in real time so a human can interrupt and redirect early when the approach is wrong"
+signals: ["Complex refactoring where wrong file choices are costly", "High-stakes operations such as database migrations or API changes", "Requirements are ambiguous and the agent may misread them"]
+anti_signals: ["Agent runs fully unattended with no human watching", "Routine tasks where monitoring adds more load than it saves"]
+updated_at: '2026-10-13'
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/chain-of-thought-monitoring-interruption.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 AI agents can pursue misguided reasoning paths for extended periods before producing final outputs. By the time developers realize the approach is wrong, significant time and tokens have been wasted on a fundamentally flawed direction. Traditional "fire and forget" agent execution provides no opportunity for early course correction.
@@ -107,6 +105,10 @@ sequenceDiagram
 - Ability to redirect with additional context
 - Resume capability after corrections
 
+**Shipped natively by harnesses:**
+
+Agent harnesses now build in mid-run steering, which absorbs part of the advice above: Claude Code streams reasoning with escape-to-interrupt and message-based redirection, and OpenAI Codex supports steering a running session. Custom framework work is mainly needed when you want programmatic triggers.
+
 **Best practices:**
 
 1. **Monitor first tool calls closely** - First actions reveal understanding
@@ -132,12 +134,14 @@ sequenceDiagram
 - May create dependency on human oversight for routine tasks
 - Adds cognitive load to monitor agent reasoning
 - Risk of over-correcting and preventing valid creative approaches
-- **Low faithfulness:** Current models' CoT frequently doesn't reflect true reasoning (Claude 3.7: ~25%, DeepSeek R1: ~39%)
+- **Low faithfulness:** Current models' CoT frequently doesn't reflect true reasoning (Claude 3.7: ~25%, DeepSeek R1: ~39%, per Chen et al., [Reasoning Models Don't Always Say What They Think](https://arxiv.org/abs/2505.05410))
 
 ## References
 
 - [Building Companies with Claude Code](https://claude.com/blog/building-companies-with-claude-code) - Tanner Jones (Vulcan) advises: "Have your finger on the trigger to escape and interrupt any bad behavior."
 - [Effectively Controlling Reasoning Models through Thinking Intervention](https://arxiv.org/pdf/2503.24370) (Princeton et al., March 2025) - "Thinking intervention" for strategically inserting/modifying thinking tokens during generation
 - [Dynamic Early Exit in Reasoning Models](https://arxiv.org/abs/2504.15895) (arXiv:2504.15895, April 2025) - Confidence-based early stopping; ~75% of samples contain early exit opportunities
+- [OpenAI on chain-of-thought monitoring](https://openai.com/chain-of-thought-monitoring) (2025) - the major CoT-monitoring reference, including the caveat that monitoring pressure can push models to obfuscate their reasoning
+- [Reasoning Models Don't Always Say What They Think](https://arxiv.org/abs/2505.05410) (Chen et al., 2025) - measured CoT faithfulness rates behind the percentages above
 - [OpenTelemetry GenAI Semantic Conventions](https://opentelemetry.io/) - Standard attributes for AI agent tracing
-- Related patterns: [Spectrum of Control / Blended Initiative](spectrum-of-control-blended-initiative.md), [Verbose Reasoning Transparency](verbose-reasoning-transparency.md)
+- Related patterns: [Spectrum of Control / Blended Initiative](../ux-collaboration/spectrum-of-control-blended-initiative.md), [Verbose Reasoning Transparency](../ux-collaboration/verbose-reasoning-transparency.md)

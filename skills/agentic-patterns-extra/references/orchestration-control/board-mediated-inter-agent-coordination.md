@@ -1,6 +1,6 @@
 ---
 title: Board-Mediated Async Inter-Agent Coordination
-status: validated-in-production
+status: emerging
 authors:
   - James Farley (@AgileSmagile)
 category: Orchestration & Control
@@ -15,23 +15,20 @@ tags:
   - inbox
   - session-continuity
   - audit-trail
-summary: >-
-  Route messages between agents through board card comment threads.  A
-  routing prefix triggers inbox card creation for notification; the actual
-  coordination dialogue happens on the work card itself, co-locating
-  decision context with the work that generated it.
+summary: "Routes agent-to-agent messages through comment threads on board cards, with a prefix that creates an inbox card to notify the target agent"
+signals: ["Agents run in separate sessions and cannot talk directly", "Team tracks work on a Kanban board with an API", "Coordination decisions must stay with the work record"]
+anti_signals: ["Coordination is time-sensitive and cannot wait for polling", "Several instances of the same agent run at once"]
 related:
   - cross-cycle-consensus-relay
   - memory-synthesis-from-execution-logs
 complexity: medium
 effort: days
 impact: high
-updated_at: "2026-07-23"
+updated_at: "2026-10-13"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/board-mediated-inter-agent-coordination.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Agents running in separate sessions cannot communicate without a human routing messages between them.  Shared context windows do not survive session boundaries.  The standard workarounds -- a human copy-pasting between terminals, shared files, or a dedicated message queue -- all have failure modes: human bottleneck, no delivery guarantee, or a coordination system that is decoupled from the work being coordinated.
@@ -65,7 +62,7 @@ sequenceDiagram
     B->>Board: Post [agent-a] response on card #42
     Handler->>Board: Create return inbox card for Agent A
     A->>Board: Read response on card #42
-    Board->>Board: Inbox cards closed; card #42 retains full thread
+    Board->>Board: Inbox cards closed, card #42 retains full thread
 ```
 
 **Why coordination belongs on the work card:**  The comment thread becomes the audit trail.  A review, a clarifying question, a decision to change approach -- these are work events, not side conversations.  Co-locating them with the card means a future agent reading the card history sees not just what was done but why, and what debate preceded the decision.  The single source of truth gets richer with every exchange.
@@ -73,6 +70,8 @@ sequenceDiagram
 **Dialogue mode (`/watch-card`):**  For synchronous-style exchanges where Agent A needs a response before continuing, it enters active wait after posting.  It checks its inbox at a set interval (typically 10 minutes) for up to 6 attempts.  If a response arrives, it continues.  If no response arrives within the hour, the card is automatically blocked with a comment for the human.  The agent does not sit idle during the wait; it continues work on other cards.
 
 **Cascade prevention:**  Agent responses use a modified prefix format (`[notification/Agent-X]`) that contains a slash.  The detection regex (`/\[([A-Za-z][A-Za-z0-9-]*)\]/`) does not match tokens containing slashes.  Responses do not trigger new inbox cards; only new requests do.
+
+The broader practice is not limited to this blueprint: independent 2026 tools use a board as the shared coordination layer for agents that run in separate sessions (see References).
 
 ## How to use it
 
@@ -144,3 +143,5 @@ else:
 
 - [Agentic Kanban Blueprint](https://github.com/AgileSmagile/smagile-agentic-kanban-blueprint) -- reference implementation including the Cloudflare Worker proxy, n8n handler, routing convention, polling fallback, and `/watch-card` protocol
 - [AKB docs: agent-communication.md](https://github.com/AgileSmagile/smagile-agentic-kanban-blueprint/blob/main/docs/agent-communication.md) -- full implementation detail including failure modes, multiplicity rules, and initiative wakeup
+- [Hermes Agent Bot Mode vs Kanban: When to Use Each](https://dev.to/vivek_shetye/hermes-agent-bot-mode-vs-kanban-when-to-use-each-and-why-i-use-both-2che) -- Vivek Shetye, Aug 25, 2026: independent writeup using a Kanban board to structure parallel agent work and handoffs
+- [ai-agent-board](https://github.com/DanWahlin/ai-agent-board) -- open-source Kanban board (MIT) that delegates tasks to Claude Code, Copilot, Codex, and OpenCode agents

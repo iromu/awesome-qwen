@@ -72,7 +72,7 @@
       "query": "Should I embed my codebase for the coding agent or just let it grep? I keep seeing the retrieval layer add cost without helping on code questions.",
       "prompt": "Should I embed my codebase for the coding agent or just let it grep? I keep seeing the retrieval layer add cost without helping on code questions.",
       "should_trigger": true,
-      "expected_output": "Recommends Agentic Search over Vector Embeddings (references/tool-use-environment/agentic-search-over-vector-embeddings.md) for codebases \u2014 grep/bash-style agentic retrieval over embedding search \u2014 states the trade-off honestly (a best-practice entry for code, not a blanket replacement for document retrieval), and cites the path and status.",
+      "expected_output": "Recommends Agentic Search over Vector Embeddings (references/tool-use-environment/agentic-search-over-vector-embeddings.md) for codebases \u2014 grep/bash-style agentic retrieval over embedding search \u2014 states the trade-off honestly (an emerging entry for code, not a blanket replacement for document retrieval), and cites the path and status.",
       "files": [],
       "assertions": [
         "names the reference path references/tool-use-environment/agentic-search-over-vector-embeddings.md",

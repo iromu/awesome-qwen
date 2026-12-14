@@ -6,11 +6,14 @@ based_on: ["Zhou et al.", "University of Illinois"]
 category: "Orchestration & Control"
 source: "https://arxiv.org/abs/2310.04406"
 tags: [search, monte-carlo, tree-search, reasoning, planning, reflection, evaluation]
+summary: "Runs Monte Carlo Tree Search over reasoning steps, with the LLM generating candidate actions and scoring partial solutions to pick the best path"
+signals: ["Task needs multi-step planning with many possible solution paths", "Linear ReAct or reflection loops get stuck in dead ends", "Budget allows 5-20x more LLM calls"]
+anti_signals: ["Task is simple or linear", "Real-time response is required", "Cost-sensitive application"]
+updated_at: "2026-10-13"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/language-agent-tree-search-lats.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Current language agents often struggle with complex reasoning tasks that require exploration of multiple solution paths. Simple linear approaches like ReACT or basic reflection patterns can get stuck in local optima or fail to consider alternative strategies. This is particularly problematic for tasks requiring strategic planning, mathematical reasoning, or multi-step problem solving where early decisions significantly impact later outcomes.
@@ -116,6 +119,25 @@ class LATSAgent:
 - **Self-Improving**: Uses reflection to learn which paths are more promising
 - **Robust**: Less likely to get stuck in dead ends compared to linear approaches
 
+## How to use it
+
+**When to use LATS:**
+- Complex reasoning tasks requiring strategic planning and multi-step decision making
+- Problems with multiple valid solution paths where exploration matters
+- Mathematical reasoning, algorithm design, or debugging with multiple potential causes
+- Budgets allow for higher computational cost (5-20x more LLM calls than simpler approaches)
+
+**When to use alternatives:**
+- Simple or linear tasks: use ReAct or Chain-of-Thought
+- Real-time response requirements: use single-pass with Reflection Loop
+- Cost-sensitive applications: use Tree-of-Thoughts with limited branching
+- Reasoning models with internalized search: frontier reasoning models already spend test-time compute on internal exploration, which competes with what LATS externalizes. Prefer LATS when you need the search tree to be inspectable and steerable (you can see and prune the branches), when the task benefits from explicit backtracking after feedback, or when adaptive branching clearly beats repeated sampling for your domain. Prefer a reasoning model when a single call is fast enough and you do not need the trace.
+
+**Implementation guidance:**
+- Start with fixed iterations (10-25) before tuning exploration constant c
+- Use lower temperature (0.1-0.3) for evaluation, higher (0.7-1.0) for expansion
+- Consider LangGraph for graph infrastructure supporting MCTS-like workflows
+
 ## Trade-offs
 
 **Pros:**
@@ -130,27 +152,11 @@ class LATSAgent:
 - Implementation complexity requires correct MCTS and tree state management
 - May be overkill for simple tasks where ReAct or ToT suffice
 
-## How to use it
-
-**When to use LATS:**
-- Complex reasoning tasks requiring strategic planning and multi-step decision making
-- Problems with multiple valid solution paths where exploration matters
-- Mathematical reasoning, algorithm design, or debugging with multiple potential causes
-- Budgets allow for higher computational cost (5-20x more LLM calls than simpler approaches)
-
-**When to use alternatives:**
-- Simple or linear tasks: use ReAct or Chain-of-Thought
-- Real-time response requirements: use single-pass with Reflection Loop
-- Cost-sensitive applications: use Tree-of-Thoughts with limited branching
-
-**Implementation guidance:**
-- Start with fixed iterations (10-25) before tuning exploration constant c
-- Use lower temperature (0.1-0.3) for evaluation, higher (0.7-1.0) for expansion
-- Consider LangGraph for graph infrastructure supporting MCTS-like workflows
-
 ## References
 
 - [Language Agent Tree Search (LATS) Paper](https://arxiv.org/abs/2310.04406) - Zhou et al., 2023
-- [Monte Carlo Tree Search: A Survey](https://doi.org/10.1109/TCIAIG.2012.2206890) - Browne et al., 2012 (foundational MCTS theory)
+- [Wider or Deeper? Scaling LLM Inference-Time Compute with Adaptive Branching Tree Search (AB-MCTS)](https://arxiv.org/abs/2503.04412) - Inoue et al., 2025: adaptive branching tree search versus repeated sampling for frontier reasoning models
+- [A Survey of Monte Carlo Tree Search Methods](https://doi.org/10.1109/TCIAIG.2012.2186810) - Browne et al., 2012 (foundational MCTS theory)
 - [Tree of Thoughts: Deliberate Problem Solving](https://arxiv.org/abs/2305.10601) - Yao et al., NeurIPS 2023
 - [Reflexion: Language Agents with Verbal RL](https://arxiv.org/abs/2303.11366) - Shinn et al., 2023
+- Related siblings: [Tree-of-Thought Reasoning](../orchestration-control/tree-of-thought-reasoning.md) (search over reasoning steps without the agentic tool-use loop) and [Inference-Time Scaling](../orchestration-control/inference-time-scaling.md) (spending more compute at answer time in general). Distinct from Tree-of-Thought: LATS embeds the search in an agent loop with environment feedback and self-reflection.

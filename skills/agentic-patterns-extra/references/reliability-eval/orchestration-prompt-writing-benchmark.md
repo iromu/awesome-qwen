@@ -1,12 +1,12 @@
 ---
 title: "Orchestration Prompt-Writing Benchmark"
-status: emerging
+status: proposed
 authors: ["Contributor (@WhymustIhaveaname)"]
 based_on: ["Sun et al. (2026)"]
 category: "Reliability & Eval"
 source: "https://arxiv.org/abs/2606.08878"
 tags: [multi-agent, orchestration, benchmark, evaluation, prompt-engineering, role-assignment, communication-topology, sub-agent-prompting]
-summary: "Score an orchestrator LLM on whether it assigns the right information fragments to the right sub-agent roles and writes correct sub-agent prompts, independent of whether the downstream task happens to succeed anyway."
+summary: "Scores an orchestrator on whether its sub-agent prompts give the right information fragments to the right roles, separate from end-task success"
 maturity: "early"
 complexity: "medium"
 effort: days
@@ -20,7 +20,6 @@ updated_at: "2026-07-17"
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/orchestration-prompt-writing-benchmark.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Multi-agent systems depend on an orchestrator correctly splitting a task's information among sub-agent roles: which fragment goes to which role, what each sub-agent is and is not told, and how that translates into the literal prompt text each sub-agent receives. End-to-end evals (execution success, tool-call correctness) and topology definitions (who talks to whom) both assume this hand-off step is done correctly, but neither tests it directly. A sub-agent can still stumble through a task with an incomplete or wrongly-scoped prompt, masking an orchestration bug until the system is scaled to harder tasks or unfamiliar topologies, where mis-assigned information becomes the dominant failure mode.
@@ -46,11 +45,11 @@ graph TD
     D --> E[Per-topology accuracy / leakage report]
 ```
 
-This is deliberately orthogonal to [Workflow Evals with Mocked Tools](workflow-evals-with-mocked-tools.md) (scores whether the right *tools* get called) and to [Declarative Multi-Agent Topology Definition](../orchestration-control/declarative-multi-agent-topology-definition.md) (specifies the agent graph but not whether prompts populate it correctly). It is closer to a unit test for the hand-off step itself.
+This is deliberately orthogonal to [Workflow Evals with Mocked Tools](../reliability-eval/workflow-evals-with-mocked-tools.md) (scores whether the right *tools* get called) and to [Declarative Multi-Agent Topology Definition](../orchestration-control/declarative-multi-agent-topology-definition.md) (specifies the agent graph but not whether prompts populate it correctly). It is closer to a unit test for the hand-off step itself.
 
 ## Evidence
 
-- **Evidence Grade:** low-medium. This is a single benchmark paper at time of writing, with no independent replication yet.
+- **Evidence Grade:** `low`. This is a single benchmark paper at time of writing, with no independent replication yet.
 - **Most Valuable Finding:** building the eval around topology variation, rather than one fixed topology, surfaces a failure mode a fixed-topology eval suite would miss: fragment-assignment quality varies unevenly across topologies.
 - **Unverified / Unclear:** how well benchmark performance predicts end-to-end task success in production systems; generalization beyond the paper's reported scenarios and topologies has not been independently confirmed. Verify current figures against the source before citing them.
 
@@ -81,6 +80,6 @@ This is deliberately orthogonal to [Workflow Evals with Mocked Tools](workflow-e
 - Sun, Y. et al. *PerspectiveGap: A Benchmark for Multi-Agent Orchestration Prompting*. arXiv:2606.08878. Code: https://github.com/WhymustIhaveaname/PerspectiveGap.
 - Related: [Declarative Multi-Agent Topology Definition](../orchestration-control/declarative-multi-agent-topology-definition.md) — defines the agent graph this pattern tests prompt hand-offs against.
 - Related: [Subject Hygiene for Task Delegation](../orchestration-control/subject-hygiene.md) — traceability of task subjects; this pattern instead tests information-content correctness of the delegation itself.
-- Related: [Workflow Evals with Mocked Tools](workflow-evals-with-mocked-tools.md) — complementary eval angle (tool-call correctness vs. delegation-prompt correctness).
+- Related: [Workflow Evals with Mocked Tools](../reliability-eval/workflow-evals-with-mocked-tools.md) — complementary eval angle (tool-call correctness vs. delegation-prompt correctness).
 - Related: [Sub-Agent Spawning](../orchestration-control/sub-agent-spawning.md) — describes how the main agent creates the sub-agent invocations this pattern scores; this pattern checks whether those invocations actually carry the right information.
 - FIPA. "FIPA ACL Communicative Act Library Specification." 2002 — theoretical foundation for structured inter-agent communication that this benchmark operationalizes as a measurable score.

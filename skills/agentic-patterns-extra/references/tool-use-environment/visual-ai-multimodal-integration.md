@@ -1,25 +1,31 @@
 ---
 title: "Visual AI Multimodal Integration"
-status: emerging
+status: production
 authors: ["Nikola Balic (@nibzard)"]
-based_on: ["Andrew Ng", "OpenAI", "Anthropic", "Google"]
+based_on: ["Anthropic computer use", "OpenAI", "Google"]
 category: "Tool Use & Environment"
-source: "https://openai.com/research/gpt-4v-system-card"
+source: "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool"
 tags: [multimodal, vision, video, image-processing, visual-understanding, agent-capabilities]
+summary: "Builds the integration that a frontier model with vision still needs: input pipelines for images and video frames, a loop driven by screenshots, and control of the cost of image tokens"
+signals: ["An agent loop must read screenshots or video frames and act on what it sees, as in UI debugging or computer use", "A pipeline sends many images, so image tokens are a cost that you must control", "You self-host an open multimodal model instead of a frontier model"]
+anti_signals: ["The task needs one image and a text answer: a current frontier model reads the image in the same request, with no integration", "All inputs are text only", "Visual data carries privacy risks that cannot be controlled"]
+related: ["three-stage-perception-architecture", "rendered-ui-finish-gate", "evidence-layered-evaluation-for-interactive-agents", "virtual-machine-operator-agent"]
+updated_at: "2026-12-12"
+last_reviewed: "2026-12-11"
+review_verdict: "scoped"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/visual-ai-multimodal-integration.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Many real-world tasks require understanding and processing visual information alongside text. Traditional text-only agents miss critical information present in images, videos, diagrams, and visual interfaces. This limitation prevents agents from helping with tasks like analyzing screenshots, debugging UI issues, understanding charts, processing security footage, or working with visual documentation.
 
 ## Solution
 
-Integrate large multimodal models (LMMs) into agent architectures to enable visual understanding capabilities. This pattern involves:
+Integrate large multimodal models (LMMs) into agent architectures to enable visual understanding capabilities. Vision input is now a default capability of frontier models, so the pattern is the integration architecture around it — input pipelines, the screenshot-driven agent loop, and cost control — not the presence of vision itself. This pattern involves:
 
-1. **Visual Input Handling**: Accept images, videos, or screenshots as input alongside text. Images are typically resized and base64-encoded or provided via URL. Video may require frame extraction (except Gemini which supports native video processing).
+1. **Visual Input Handling**: Accept images, videos, or screenshots as input alongside text. Images are typically resized and base64-encoded or provided via URL. Video often requires frame extraction unless the chosen provider accepts video natively.
 
 2. **Visual Analysis**: Use multimodal models to extract information, identify objects, read text (OCR), understand spatial relationships, and interpret diagrams or charts.
 
@@ -27,7 +33,7 @@ Integrate large multimodal models (LMMs) into agent architectures to enable visu
 
 4. **Visual-Guided Actions**: Take actions based on visual understanding (clicking UI elements, describing scenes, counting objects).
 
-**Provider Selection**: Different providers excel at different tasks—Anthropic Claude for UI understanding and code generation, Google Gemini for native video processing, OpenAI GPT-4o for general-purpose tasks, Meta LLaVA for open-source needs.
+**Provider Selection**: Current frontier models from Anthropic, Google, and OpenAI all accept image input, so select by task fit and current benchmarks rather than by vision support alone. For screenshot-driven computer use, Anthropic ships a documented computer-use tool (see References); open-source multimodal models such as LLaVA remain an option for self-hosted deployments.
 
 ## Example
 
@@ -159,33 +165,35 @@ flowchart TD
 - **Medical Imaging**: Assist in analyzing medical images (with appropriate disclaimers)
 - **E-commerce**: Analyze product images for categorization or quality control
 
+## How to use it
+
+**Currency (December 2026):** A current frontier model reads an image in the same request as the text, so a task with one image needs no integration. Gemini 4 Hydrogen takes PDFs, charts, audio, and recorded video as input, so the provider also decides if you extract frames. The cost depends on the provider: Claude bills one visual token per patch of 28 × 28 pixels, and at OpenAI the caller sets a detail level with values that depend on the model. The API of Claude rejects a screenshot that is too large in the computer use toolset, so resize those images in your application. The pattern earns its cost for a loop that reads screenshots or video, for a pipeline with many images, or for a self-hosted open model. Sources: [Introducing Gemini 4 Hydrogen for Agentic Workflows](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen) (2026-11-12); [Vision](https://platform.claude.com/docs/en/build-with-claude/vision) (date not shown); [Images and vision](https://developers.openai.com/api/docs/guides/images-vision) (date not shown).
+
+- Use when tasks require visual understanding—UI debugging, document processing, image analysis, video comprehension, or code generation from screenshots.
+
+- **Choose provider by use case**: all frontier providers accept images, so pick by task fit and verify current capability against the provider's own documentation (for example Anthropic's computer-use tool for screenshot-driven agents, or an open-source multimodal model for self-hosting).
+
+- **Optimize for costs**: If you don't need the additional fidelity that high resolution provides, downsample images before sending to control token costs. OpenAI offers detail levels: `low` for coarse image understanding, `high` for standard high-fidelity image understanding, and `original`, when the model supports it, for tasks such as optical character recognition (OCR). Claude has a resolution tier for each model: high resolution for Claude 4.7 and later models, and a standard tier for all other models. Consider cascading approaches (smaller models first, escalate when needed).
+
 ## Trade-offs
 
 **Pros:**
+
 - Enables entirely new categories of tasks
 - More natural interaction (users can show rather than describe)
 - Better accuracy for visual tasks
 - Can handle complex multimodal reasoning
 
 **Cons:**
+
 - Higher computational costs for visual processing
-- Larger model requirements
 - Potential privacy concerns with visual data
 - May require specialized infrastructure for video processing
 - Quality depends on visual model capabilities
 
-## How to use it
-
-- Use when tasks require visual understanding—UI debugging, document processing, image analysis, video comprehension, or code generation from screenshots.
-
-- **Choose provider by use case**: Anthropic Claude for UI understanding and screenshot-to-code; Google Gemini for native video processing; OpenAI GPT-4o for general-purpose tasks; Meta LLaVA for open-source/self-hosted needs; Mistral for EU/GDPR compliance.
-
-- **Optimize for costs**: Resize images to minimum viable size, use appropriate detail levels (low for general understanding, high for OCR), and consider cascading approaches (smaller models first, escalate when needed).
-
 ## References
 
-- [Andrew Ng on Visual AI and Agentic Workflows (2024)](https://www.deeplearning.ai/the-batch/)
-- [GPT-4V(ision) System Card](https://openai.com/research/gpt-4v-system-card)
-- [Claude 3 Vision Capabilities](https://www.anthropic.com/claude)
-- [Google Gemini Multimodal Features](https://deepmind.google/technologies/gemini/)
-- [LLaVA: Visual Instruction Tuning (Liu et al., 2023)](https://arxiv.org/abs/2304.08485) - Foundational multimodal instruction-following model
+- Primary source: [Claude computer-use tool documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) — describes a shipped, screenshot-driven multimodal agent loop: the agent returns tool-use blocks such as screenshot, click, and type; the host executes them in a sandbox and returns tool results, repeating until the task completes.
+- [GPT-4V(ision) System Card](https://openai.com/research/gpt-4v-system-card) — OpenAI's 2023 safety analysis of an early vision model; useful background on visual-capability risks, not a description of this pattern.
+- [LLaVA: Visual Instruction Tuning (Liu et al., 2023)](https://arxiv.org/abs/2304.08485) — early open-source multimodal instruction-following model; historical baseline for self-hosted visual agents.
+- Earlier revisions linked a generic newsletter index and provider marketing pages in place of pattern sources; they were removed or replaced with the pages above.

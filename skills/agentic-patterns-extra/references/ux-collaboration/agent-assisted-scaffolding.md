@@ -1,16 +1,22 @@
 ---
 title: Agent-Assisted Scaffolding
-status: validated-in-production
+status: production
 authors: ["Nikola Balic (@nibzard)"]
 based_on: ["Lukas Möller (Cursor)"]
 category: UX & Collaboration
 source: "https://www.youtube.com/watch?v=BGgsoIgbT_Y"
 tags: [code-generation, bootstrapping, scaffolding, feature-development, ide, initial-setup]
+summary: "Agent generates initial files, boilerplate, and directory structure from a high-level description so developers start on core logic"
+signals: ["Starting a new feature, module, or greenfield project", "Standardized framework with repetitive boilerplate", "You want to review or fix the file structure before the core logic is written"]
+anti_signals: ["Integration with an old legacy codebase", "Complex business logic that needs deep domain expertise", "Highly regulated environment with strict compliance"]
+related: ["specification-driven-agent-development", "progressive-autonomy-with-model-evolution", "skill-library-evolution", "agent-friendly-workflow-design"]
+updated_at: "2026-12-11"
+last_reviewed: "2026-12-11"
+review_verdict: "scoped"
 ---
 
 <!-- Derived from: https://github.com/nibzard/awesome-agentic-patterns/tree/main/patterns/agent-assisted-scaffolding.md (Apache-2.0). The text below is reproduced from that
      source and is not original to this repository; keep this notice with any copy. -->
-
 ## Problem
 
 Starting a new feature, module, or codebase often involves writing a significant amount of boilerplate or foundational code. This can be time-consuming and repetitive for developers.
@@ -28,7 +34,7 @@ This allows developers to:
 **Scaffolding Modes:**
 
 -   **Text-to-code:** Natural language descriptions generate code structure
--   **Design-to-code:** Figma, PSD, or design sketches convert to layouts (tools achieve ~92% layout accuracy)
+-   **Design-to-code:** Figma, PSD, or design sketches convert to layouts (for example [Sketch2Code](https://github.com/SALT-NLP/Sketch2Code))
 -   **Repository-aware:** Agents read existing codebases to scaffold compatible structures
 
 **Critical for Future AI Agent Work**: The scaffolded structure becomes crucial context for subsequent AI agent interactions. Well-structured scaffolding with clear file organization, naming conventions, and architectural patterns helps future agents understand the codebase layout and make more informed decisions when implementing features or making modifications.
@@ -45,6 +51,8 @@ flowchart TD
 ```
 
 ## How to use it
+
+**Currency (December 2026):** A coding agent of 2026 writes the core logic too, and the tools of 2026 offer the plan as a checkpoint before the build. The documentation at cursor.com, now under the name Grok Build, describes a plan mode: you edit the plan before the agent builds. Claude Code has a plan mode too. Use the pattern when you want to fix the file structure before the logic is written. No source of 2026 measures the scaffold-only handoff itself. Sources: [Agents Window plan mode](https://cursor.com/docs/agent/plan-mode) (modified 2026-12-01); [Choose a permission mode](https://code.claude.com/docs/en/permission-modes) (modified 2026-12-10); [Agents in Orbs](https://ampcode.com/news/agents-in-orbs) (2026-06-30).
 
 **Best suited for:**
 
@@ -64,11 +72,11 @@ flowchart TD
 ## Trade-offs
 
 * **Pros:** Faster time to first code, consistent project structure, reduced boilerplate.
-* **Cons:** Code reliability issues (36% of developers report problems), requires human review, struggles with legacy integration. Scaffolding is essential—without it, configurations lead to "massive overengineering" (SANER 2026).
+* **Cons:** Code reliability issues (46% of developers distrust AI answer accuracy and 66% report frustration with almost-right answers, per the [Stack Overflow 2025 survey](https://survey.stackoverflow.co/2025)), requires human review, struggles with legacy integration. Scaffolding matters at system level too: the app.build paper argues that without environment scaffolding, teams risk "massive overengineering" of AI models while ignoring the real bottleneck.
 
 ## References
 
-- Lukas Möller (Cursor) mentions this at 0:03:40: "So I think for like initially laying out some code base, some new feature, it's very, very useful to just like use the agent feature to kind of get that started."
+- Lukas Möller (Cursor) mentions this at 0:03:40: "So I think for like initially laying out some code base, some new feature, it's very, very useful to just like use the Agent feature to kind of get that started."
 
 - Primary source: https://www.youtube.com/watch?v=BGgsoIgbT_Y
 
@@ -76,4 +84,4 @@ flowchart TD
 
 - "Scratch Copilot: Supporting Youth Creative Coding with AI" (2025). arXiv:2505.03867v1 - Implements supportive scaffolding mechanisms for real-time ideation, code generation, and debugging.
 
-- "App.build: Scaffolding Environment-Aware Multi-Agent Systems" (2026). SANER 2026 Industrial Track, arXiv:2509.03310v2 - Ablation studies show configurations without scaffolding lead to "massive overengineering."
+- "app.build: A Production Framework for Scaling Agentic Prompt-to-App Generation with Environment Scaffolding" (arXiv preprint 2509.03310) - argues that without environment scaffolding, teams risk "massive overengineering" of AI models while ignoring the real bottleneck.
