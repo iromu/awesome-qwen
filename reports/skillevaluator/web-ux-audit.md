@@ -3,7 +3,7 @@
 **Status:** ✅ PASSED
 **Profile:** external
 **Policy digest:** `sha256:1caeb0bf9c2e044705f32fcdbd773fea4d835d895b4e0ab20d1aaa5e28acd660`
-**Generated:** December 13, 2026 at 11:35 PM UTC
+**Generated:** December 14, 2026 at 01:10 AM UTC
 
 ## Summary
 
@@ -34,7 +34,7 @@
 - [OK] **body_heading**: Body contains a top-level heading
 - [OK] **body_recommended_section**: Found recommended section: '## Instructions' (or '## Usage')
 - [OK] **body_recommended_section**: Found recommended section: '## Examples'
-- [OK] **optional_files**: Found optional supporting files: assets, references
+- [OK] **optional_files**: Found optional supporting files: assets, evals, references
 - [OK] **name_consistency**: Directory name matches frontmatter: 'web-ux-audit'
 - [OK] **author_format**: Valid author format: Iván Rodríguez Murillo <wantez@gmail.com>
 
