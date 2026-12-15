@@ -3,7 +3,7 @@
 **Status:** ✅ PASSED
 **Profile:** external
 **Policy digest:** `sha256:1caeb0bf9c2e044705f32fcdbd773fea4d835d895b4e0ab20d1aaa5e28acd660`
-**Generated:** December 14, 2026 at 01:10 AM UTC
+**Generated:** December 15, 2026 at 09:56 AM UTC
 
 ## Summary
 
@@ -30,7 +30,7 @@
 - [OK] **frontmatter_valid**: Valid frontmatter for skill 'web-ux-audit'
 - [OK] **folder_hierarchy**: Valid general skill structure: skills/web-ux-audit/
 - [OK] **naming_convention**: Folder name 'web-ux-audit' follows kebab-case convention
-- [OK] **line_count**: SKILL.md within line limit (157/500)
+- [OK] **line_count**: SKILL.md within line limit (158/500)
 - [OK] **body_heading**: Body contains a top-level heading
 - [OK] **body_recommended_section**: Found recommended section: '## Instructions' (or '## Usage')
 - [OK] **body_recommended_section**: Found recommended section: '## Examples'
@@ -41,7 +41,7 @@
 ### ✅ Semantic Version Validation
 *Validate optional metadata.version labels and require strict bumps*
 
-- [OK] **version_semver**: Valid semantic version: 1.0.0
+- [OK] **version_semver**: Valid semantic version: 1.1.0
 
 ### ✅ License Compliance
 *Validate license compliance for Skills, Rules, and Workflows*

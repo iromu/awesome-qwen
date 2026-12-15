@@ -1,4 +1,4 @@
-# Workflow: Functional Audit with Playwright
+# Workflow: Functional Audit with playwright-cli
 
 ## Preparation
 
@@ -9,21 +9,22 @@
 
 ## Browser inspection
 
-Use Playwright MCP to:
-1. Navigate to each important route.
-2. Inspect the accessibility tree/DOM and visible controls.
-3. Exercise links, buttons, menus, tabs, dialogs, and forms.
-4. Test valid and invalid form submissions.
+Drive the audit with `playwright-cli`:
+1. Open the app and navigate to each important route (`open`, `goto`).
+2. Take a `snapshot` and inspect the accessibility tree and visible controls; use `find` to search large snapshots instead of re-reading them.
+3. Exercise links, buttons, menus, tabs, dialogs, and forms with `click`, `fill`, `type`, `press`, `select`, and `check` using snapshot refs.
+4. Test valid and invalid form submissions (`fill` then `click`, or `fill --submit`; handle dialogs with `dialog-accept`/`dialog-dismiss`).
 5. Test search, filtering, sorting, pagination, and CRUD operations where relevant.
-6. Check browser back/forward and refresh behaviour for important journeys.
+6. Check browser back/forward and refresh behaviour for important journeys (`go-back`, `go-forward`, `reload`).
 7. Inspect loading, empty, success, validation, and error states.
-8. Review relevant console errors and failed network requests.
+8. Review relevant console errors (`console`) and failed network requests (`requests`, `request <id>`).
+9. Capture evidence as you go: `screenshot --filename=<route>-<state>.png` and `snapshot --filename=<route>-<state>.yaml` for state diffs.
 
 ## Verification
 
 For each control, determine its intended purpose and verify the resulting state. A click, animation, or toast alone is not proof of success. For data operations, verify the persisted or returned state through the UI or supported test/API evidence.
 
-Use accessible role/name and label locators where possible. Prefer stable test IDs when appropriate. Avoid brittle positional selectors.
+Target elements with snapshot refs (`click e15`) or accessible role/name locators (`click "getByRole('button', { name: 'Submit' })"`); prefer stable test IDs (`getByTestId`) where available. Avoid brittle positional selectors.
 
 ## Record
 

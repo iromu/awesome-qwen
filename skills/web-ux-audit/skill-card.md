@@ -1,5 +1,5 @@
 ## Description: <br>
-Audit an existing web application's UX end to end — discover routes with Playwright MCP, exercise real user journeys, expose broken interactions, missing workflow states, visual, responsive, and accessibility defects, then implement justified fixes and verify them with regression tests. <br>
+Audit an existing web application's UX end to end — discover routes with playwright-cli, exercise real user journeys, expose broken interactions, missing workflow states, visual, responsive, and accessibility defects, then implement justified fixes and verify them with regression tests. <br>
 
 This skill is ready for commercial/non-commercial use. <br>
 
@@ -9,7 +9,7 @@ This skill is ready for commercial/non-commercial use. <br>
 ### License/Terms of Use: <br>
 Apache 2.0 <br>
 ## Use Case: <br>
-Developers and engineers who need an end-to-end UX audit of an existing web application: inventorying routes and user journeys with Playwright MCP, exposing broken interactions, missing workflow states, visual, responsive, and accessibility defects, then implementing evidence-backed fixes and verifying them with regression tests. <br>
+Developers and engineers who need an end-to-end UX audit of an existing web application: inventorying routes and user journeys with playwright-cli, exposing broken interactions, missing workflow states, visual, responsive, and accessibility defects, then implementing evidence-backed fixes and verifying them with regression tests. <br>
 
 ### Deployment Geography for Use: <br>
 Global <br>
@@ -30,7 +30,7 @@ Mitigation: Review and scan skill before deployment. <br>
 - [Accessibility Review Reference](references/accessibility.md) <br>
 - [Visual Review Procedure](references/visual-review.md) <br>
 - [Workflow: Reconnaissance and Journey Discovery](references/workflow-discovery.md) <br>
-- [Workflow: Functional Audit with Playwright](references/workflow-functional-audit.md) <br>
+- [Workflow: Functional Audit with playwright-cli](references/workflow-functional-audit.md) <br>
 - [Workflow: Regression and Verification](references/workflow-regression.md) <br>
 - [Workflow: UX and Functional Remediation](references/workflow-remediation.md) <br>
 
@@ -66,6 +66,6 @@ Reported benchmark dimensions: <br>
 | **Overall** | **100% (15/15)** | **80% (12/15)** |
 
 ## Skill Version(s): <br>
-1.0.0 (source: frontmatter) <br>
+1.1.0 (source: frontmatter) <br>
 
 

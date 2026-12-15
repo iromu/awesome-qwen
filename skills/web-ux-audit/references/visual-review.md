@@ -2,7 +2,7 @@
 
 ## Capture strategy
 
-Use Playwright screenshots for:
+Use `playwright-cli screenshot` (with `--filename=` for evidence) for:
 - Every important route's default state.
 - Important workflow states (form, validation, loading, empty, success, error).
 - Menus, dialogs, drawers, and expanded panels.
@@ -38,7 +38,7 @@ Capture screenshots after the page has reached a stable state. Record route, vie
 - Focus indicators are visible.
 
 ### Responsive review
-Test desktop 1440×900, laptop 1280×800, tablet 768×1024, and mobile 390×844 unless project requirements specify other breakpoints.
+Test desktop 1440×900, laptop 1280×800, tablet 768×1024, and mobile 390×844 unless project requirements specify other breakpoints; set each with `playwright-cli resize <width> <height>`.
 
 Check navigation, content reflow, touch usability, dialogs, tables, and overflow at each size.
 

@@ -1,7 +1,7 @@
 ---
 name: web-ux-audit
 description: >-
-  Audit an existing web application's UX end to end — discover routes with Playwright MCP,
+  Audit an existing web application's UX end to end — discover routes with playwright-cli,
   exercise real user journeys, expose broken interactions, missing workflow states, visual,
   responsive, and accessibility defects, then implement justified fixes and verify them with
   regression tests. Use when the user asks to audit a website or web app, review a running
@@ -11,7 +11,7 @@ description: >-
 license: MIT
 metadata:
   author: "Iván Rodríguez Murillo <wantez@gmail.com>"
-  version: 1.0.0
+  version: 1.1.0
   category: frontend
   tags: [ux, audit, playwright, accessibility, responsive]
 ---
@@ -39,7 +39,7 @@ Make an existing web application easier to understand and use, functionally comp
 ## Prerequisites
 
 - A running development or test instance of the application, started the way the project documents.
-- Playwright MCP (or equivalent browser automation) for navigation, interaction, and screenshots.
+- `playwright-cli` (or equivalent browser automation) for navigation, interaction, and screenshots.
 - Source access to the web frontend: routes, components, styles, API contracts, and existing tests.
 - A disposable/test environment; a safe test account and disposable data when authentication or mutations are needed.
 
@@ -63,7 +63,8 @@ Act as a senior UX engineer, product designer, QA engineer, and frontend develop
 
 ### 3. Functional audit
 
-- Use Playwright to exercise real interactions: navigation, buttons, links, forms, validation, search, filtering, sorting, pagination, CRUD operations, dialogs, uploads/downloads, and browser history where relevant.
+- Drive the browser with `playwright-cli` shell commands: `open`, `goto`, `snapshot` for element refs, `click`/`fill`/`type` to interact, `screenshot`, `console`, `requests`, `resize`, and `tracing-start`/`tracing-stop`.
+- Exercise real interactions: navigation, buttons, links, forms, validation, search, filtering, sorting, pagination, CRUD operations, dialogs, uploads/downloads, and browser history where relevant.
 - Confirm the resulting state and expected operation behind every control — a control is not verified merely because it can be clicked.
 - Inspect console errors and failed network requests on the journeys exercised.
 - Follow [references/workflow-functional-audit.md](references/workflow-functional-audit.md).
@@ -101,13 +102,13 @@ Act as a senior UX engineer, product designer, QA engineer, and frontend develop
 
 - Repeat the original failing journey after each fix.
 - Verify expected state changes, relevant adjacent workflows, console/network behaviour, and visual layout.
-- Use stable Playwright locators and assertions; use traces for difficult failures.
+- Use stable targets — snapshot refs, role/name, or test-ID locators — and assertions; use `playwright-cli` traces for difficult failures.
 - Follow [references/workflow-regression.md](references/workflow-regression.md).
 - Never weaken tests or assertions simply to make them pass.
 
 ### 8. Completion report
 
-- Report with [assets/audit-report.md](assets/audit-report.md): executive summary, route and journey coverage, confirmed findings, changes and files modified, Playwright verification results, before/after screenshots where available, and unresolved blockers and product questions.
+- Report with [assets/audit-report.md](assets/audit-report.md): executive summary, route and journey coverage, confirmed findings, changes and files modified, playwright-cli verification results, before/after screenshots where available, and unresolved blockers and product questions.
 - Do not claim complete coverage if routes, roles, states, or workflows could not be accessed or tested.
 
 ## Examples
@@ -130,7 +131,7 @@ Act as a senior UX engineer, product designer, QA engineer, and frontend develop
 
 ## Limitations
 
-- Without Playwright MCP, complete the source-level and static analysis only, and state which journeys could not be exercised.
+- Without `playwright-cli` or equivalent browser automation, complete the source-level and static analysis only, and state which journeys could not be exercised.
 - Without image input, do not claim visual review; use measurable DOM/layout information instead and report visual review as not completed.
 - Without backend access or credentials, document the blocker rather than fabricating a frontend-only fix.
 - An automated accessibility scan, or this audit, is not a WCAG conformance claim; report automated and manual findings separately.
@@ -138,7 +139,7 @@ Act as a senior UX engineer, product designer, QA engineer, and frontend develop
 
 ## Common Issues
 
-- **SPA routes missing from a static route table:** derive routes from the router configuration and navigation menus, then confirm each one with Playwright; do not infer a route from a component filename alone.
+- **SPA routes missing from a static route table:** derive routes from the router configuration and navigation menus, then confirm each one with playwright-cli; do not infer a route from a component filename alone.
 - **Brittle selectors:** prefer accessible role/name locators and stable test IDs over positional CSS selectors.
 - **Authentication walls:** ask for a test account or documented credentials; never bypass access controls.
 - **Unstable screenshots:** wait for the page to reach a stable state, and record route, viewport, and state with each image.

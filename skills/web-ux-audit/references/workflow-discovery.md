@@ -7,7 +7,7 @@ This phase is read-only. Do not modify application source code.
 1. Inspect project instructions and identify how the application is started and tested.
 2. Identify framework, routing, layout, component system, styles, API clients, authentication, and tests.
 3. Start or connect to the development application using the documented project process.
-4. Use Playwright to inspect all accessible navigation entry points and routes.
+4. Use `playwright-cli` (`open`, `goto`, `snapshot`, `tab-list`) to inspect all accessible navigation entry points and routes.
 5. Record important screens, roles, entities, actions, and dependencies.
 6. Derive primary and secondary user journeys from the application and available product evidence.
 7. For each journey, map entry, steps, expected state transitions, completion, cancellation, and recovery.
