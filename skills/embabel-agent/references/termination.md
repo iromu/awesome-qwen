@@ -100,6 +100,51 @@ var processOptions = ProcessOptions.builder()
 
 Use `EarlyTerminationPolicy` standalone or alongside the Budget Guardrail as a safety net. See `cost-tracking.md` for the `Budget Guardrail` complement.
 
+## Models Without a Price (v1.5.6)
+
+The cost budget counts a call to a model without a pricing model as $0, so it cannot tell how much
+that call cost. What happens next depends on whether you set the cost limit:
+
+- **Default budget** (`Budget()`, $2): each unpriced LLM or embedding model is logged as a warning
+  at most once per model per process in a live run (a process restored from a snapshot may warn once
+  more); the cost summary and the `process_cost` / `process_budget` tools say the cost is
+  **incomplete**; the run continues. Known spend still counts against the $2, and a stop for
+  exceeding it says the cost is incomplete.
+- **A cost limit you set** (`Budget(cost = ...)`, `withCost`, `copy(cost = ...)`, or
+  `EarlyTerminationPolicy.hardBudgetLimit`): the process **terminates early** at the next budget
+  check, including for calls made by child processes. Its status becomes `TERMINATED`, and its
+  `failureInfo` is an error whose reason names the model, e.g.
+  `Cannot enforce monetary budget: no price for gpt-6-luna`. This holds for any finite value,
+  including an explicit $2.
+- `Budget(cost = Double.POSITIVE_INFINITY)` turns the cost check off, including the unpriced-model
+  stop; the action and token limits still apply.
+
+Budget checks run between steps, so the first call to an unpriced model — and any further calls in
+the same step — can already incur charges before the process stops. To keep a run going under a
+limit you set, give the model a real price (e.g. `PricingModel.usdPer1MTokens(input, output)` or a
+provider's `pricing-model` metadata), or set `PricingModel.ALL_YOU_CAN_EAT` for a model that costs
+you nothing.
+
+Snapshot semantics:
+
+- `copy(budget = ...)` and `withBudget` apply the new budget's limits; a process control you set
+  yourself is kept.
+- A saved process snapshot records the budget as configured, whether its cost limit was set, which
+  models were called without a price (including by child processes still in memory when it was
+  saved), and which of them were already logged — so a resumed run with a cap you set still stops.
+- Snapshots do **not** save early-termination policies, so a `hardBudgetLimit` added through the
+  process control does not survive a restore; set the cost on the `Budget` instead.
+- Snapshots also do not save the cost of earlier calls, so a process rebuilt from a snapshot counts
+  only spend made after the restore; a process still in memory (such as a live child) keeps its
+  spend. A snapshot saved by Embabel 1.5 or earlier has no such record and restores with the
+  default behaviour, so a run whose $1 limit you set before upgrading only warns about unpriced
+  models until you set the limit again.
+
+When an Anthropic stream reports cache writes but not their lifetime and the model has a price, the
+cost is an **estimate**: the summary labels it, `LlmInvocation.costEstimated` is true, and the
+budget uses the higher of the two write prices. If the model has no price, the call is incomplete,
+not estimated.
+
 ## Decision Matrix
 
 | Scope | Mechanism | Method/Exception | When to Use |
@@ -111,4 +156,4 @@ Use `EarlyTerminationPolicy` standalone or alongside the Budget Guardrail as a s
 | **Process** | Policy | `EarlyTerminationPolicy` | Hard cap on actions or budget — last-resort safeguard |
 ---
 
-*Source: Embabel Agent v1.5.5 documentation*
+*Source: Embabel Agent v1.5.6 documentation*

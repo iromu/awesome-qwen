@@ -465,4 +465,4 @@ See the [rag-demo project](https://github.com/embabel/rag-demo) for a complete c
 - Assets track structured outputs at conversation and message levels; `AssetStore`/`DurableAsset` make asset content durable (v1.5.3)
 ---
 
-*Source: Embabel Agent v1.5.5 documentation*
+*Source: Embabel Agent v1.5.6 documentation*

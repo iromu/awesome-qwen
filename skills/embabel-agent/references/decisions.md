@@ -9,6 +9,9 @@ model's answer as *evidence* and the application still owning routing, authoriza
 > **Experimental:** every type on this page carries `@ApiStatus.Experimental`. The API is
 > maintained as production code but may change before promotion. Owner: James Dunnam
 > (`@jimador`).
+>
+> **Cost visibility (v1.5.6):** decision calls are not recorded as LLM or embedding invocations,
+> so they appear in no cost report and no cost budget counts or stops them.
 
 ## Service contracts
 
@@ -195,4 +198,4 @@ records one logical observation and leaves the underlying call to record its own
 See `decision-specs.md` for building/reading specs and `decision-providers.md` for TypeSafe,
 Cloudflare, the System One protocol, prompted LLM decisions, and BYOK.
 
-*Source: Embabel Agent v1.5.5 documentation — `references/decision-execution`, `references/classification`, `references/decision-providers`*
+*Source: Embabel Agent v1.5.6 documentation — `references/decision-execution`, `references/classification`, `references/decision-providers`*

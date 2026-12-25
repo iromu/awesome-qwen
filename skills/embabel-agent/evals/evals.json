@@ -339,6 +339,35 @@
         "The output distinguishes contextId from W3C traceparent distributed tracing (a2aRestClient sends traceparent when a tracing bridge is present)",
         "The output mentions A2A configuration such as task retention (embabel.agent.platform.a2a.server.task-retention) or client timeouts"
       ]
+    },
+    {
+      "id": 24,
+      "prompt": "Our Embabel agent runs with the default Budget() and we noticed it sometimes calls a BYOK model that has no pricing model configured. What happens to cost tracking and budget enforcement when a model has no price, and how do we get a hard dollar cap that actually stops the run?",
+      "query": "Our Embabel agent runs with the default Budget() and we noticed it sometimes calls a BYOK model that has no pricing model configured. What happens to cost tracking and budget enforcement when a model has no price, and how do we get a hard dollar cap that actually stops the run?",
+      "expected_output": "An unpriced model counts as $0 under the cost budget. Under the default Budget() ($2) each unpriced model is warned at most once per model per process in a live run, the cost summary and process_cost/process_budget tools report the cost as incomplete, and the run continues (known spend still counts). To get a hard cap, set an explicit finite cost limit — Budget(cost = ...), withCost, copy(cost = ...), or EarlyTerminationPolicy.hardBudgetLimit — and the process terminates early at the next budget check (including child-process calls) with status TERMINATED and a failureInfo error naming the model, e.g. 'Cannot enforce monetary budget: no price for gpt-6-luna'. Budget(cost = Double.POSITIVE_INFINITY) turns the cost check off. Budget checks run between steps, so the first call can already incur charges; to keep running under a limit, give the model a real price (PricingModel.usdPer1MTokens or provider pricing-model metadata) or PricingModel.ALL_YOU_CAN_EAT. Snapshots record unpriced calls so a resumed run with a cap still stops, but a hardBudgetLimit added through process control does not survive restore — set the cost on the Budget instead. LlmInvocationEvent exposes costKnown/costEstimated to distinguish $0-unpriced from estimated costs.",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "The output states an unpriced model counts as $0 under the cost budget and cannot be measured by it",
+        "The output distinguishes the default Budget() behaviour (warn once per model per process, cost reported incomplete, run continues) from an explicitly set cost limit (process terminates early at the next budget check, status TERMINATED, failureInfo names the model)",
+        "The output names at least one way to set the cost limit (Budget(cost = ...), withCost, copy(cost = ...), or EarlyTerminationPolicy.hardBudgetLimit)",
+        "The output mentions the remediation: give the model a real price (PricingModel.usdPer1MTokens or pricing-model metadata) or PricingModel.ALL_YOU_CAN_EAT to keep the run going under a limit",
+        "The output mentions that budget checks run between steps (first call can already incur charges) or the snapshot semantics (unpriced calls recorded; hardBudgetLimit via process control does not survive restore)"
+      ]
+    },
+    {
+      "id": 25,
+      "prompt": "We run our Embabel agents on Claude 5.1 and want native thinking. A colleague says adding reasoning XML tags to our prompt plus a thinking budget should give us both extracted reasoning and native thinking. Is that supported, and what breaks on adaptive Claude models?",
+      "query": "We run our Embabel agents on Claude 5.1 and want native thinking. A colleague says adding reasoning XML tags to our prompt plus a thinking budget should give us both extracted reasoning and native thinking. Is that supported, and what breaks on adaptive Claude models?",
+      "expected_output": "No — on adaptive models (Claude >=4.7) you must choose one of native thinking or prompt-extracted reasoning, never both; Anthropic refuses the combination with a reasoning_extraction error (ToS enforcement). On Claude 5.1+ the model thinks natively even without a budget because Anthropic's adaptive default applies (Embabel sends no thinking field when no budget is set), so tags in the prompt are refused even with no budget; the fix is native thinking with no tags. The Thinking.withIncludedTags(...) hint is also refused on these models unless disabled with withInjectSystemPrompt(false). Streaming structured output with thinking enabled adds a <think>-tag format instruction that is likewise refused on adaptive models — stream without a budget or use a blocking createObject call (forwarding native thinking from streaming is tracked in upstream issue #1716). For Claude 4.7 to 5.0 the rules differ by whether a budget is set (tags work only without a budget). Also: on Claude Sonnet 5.5, withoutThinking() sends between_tools, which Anthropic rejects above HIGH — Embabel lowers XHIGH/MAX to HIGH and warns once per model.",
+      "files": [],
+      "should_trigger": true,
+      "assertions": [
+        "The output answers no: native thinking and prompt-extracted reasoning tags are mutually exclusive on adaptive Claude models (Anthropic refuses the combination with a reasoning_extraction error)",
+        "The output states that Claude 5.1+ thinks natively even without a thinking budget (Embabel sends no thinking field when no budget is set), so prompt tags are refused there even with no budget",
+        "The output mentions withInjectSystemPrompt(false) to disable the Thinking.withIncludedTags system-prompt hint on adaptive models",
+        "The output mentions the streaming interaction: streaming structured output with thinking enabled is refused on adaptive models (the <think> tag instruction), with the workaround of streaming without a budget or using a blocking createObject call"
+      ]
     }
   ]
 }

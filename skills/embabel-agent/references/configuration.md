@@ -238,6 +238,13 @@ application requires streaming:
 embabel.agent.platform.models.openai.api-format-overrides[gpt-5.4-mini]=CHAT_COMPLETIONS
 ```
 
+### OpenAI Responses storage (v1.5.6)
+
+`embabel.agent.platform.models.openai.responses-store` (Boolean, default _unset_) controls storage
+for auto-configured OpenAI Responses API models. When unset, OpenAI uses its default of storing
+responses. Set to `false` to disable storage — responses created with storage disabled are
+unavailable for continuation by response ID.
+
 ### OpenAI Custom (Groq, Z.AI, etc.)
 
 ```yaml
@@ -335,6 +342,14 @@ embabel:
           base-url: http://localhost:1234/v1
 ```
 
+Base-URL normalization (v1.5.6, from `LmStudioProperties`): chat uses the same version rule as Docker
+Model Runner — `http://localhost:1234/v1` and `http://localhost:1234/v2` stay as the chat base; a
+bare `http://localhost:1234` gets `api-version` appended (`v1` by default,
+`embabel.agent.platform.models.lmstudio.api-version`, leading slash ignored). `/api` and
+`/api/v<digits>` are LM Studio's own REST API, not the OpenAI chat path, and are removed before
+that rule — `http://localhost:1234/api/v1` becomes chat base `http://localhost:1234/v1`. Model
+listing always requests the server root plus `/api/v1/models`.
+
 ### OCI Generative AI
 
 ```yaml
@@ -349,6 +364,11 @@ embabel:
 ```
 
 Defaults to `~/.oci/config` with profile `DEFAULT`. When the OpenAI provider is absent from the classpath, OCI supplies defaults for Embabel's default LLM and embedding model.
+
+Bundled OCI models have no price unless their metadata sets a pricing model, so the default budget
+logs a warning for each one (at most once per process in a live run) and reports the cost as
+incomplete, while a cost limit you set stops the run after their first call — see the unpriced-model
+rules in `termination.md` (v1.5.6). Use OCI model ids for Embabel model selection.
 
 ### DeepSeek
 
@@ -495,7 +515,7 @@ embabel:
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `embabel.agent.platform.toolloop.type` | String | `default` | `default` (sequential) or `parallel` (experimental) |
-| `embabel.agent.platform.toolloop.max-iterations` | Int | `20` | Max iterations |
+| `embabel.agent.platform.toolloop.max-iterations` | Int | `20` | Max tool loop iterations for an LLM call that sets no cap of its own; also caps an agentic tool's own loop. `PromptRunner.withMaxToolIterations` and an agentic tool's `withMaxIterations` take precedence. A loop that reaches the cap throws `MaxIterationsExceededException` (v1.5.6) |
 | `embabel.agent.platform.toolloop.parallel.per-tool-timeout` | Duration | `30s` | Per-tool timeout in parallel mode |
 | `embabel.agent.platform.toolloop.parallel.batch-timeout` | Duration | `60s` | Batch timeout in parallel mode |
 | `embabel.agent.platform.toolloop.empty-response.max-retries` | Int | `0` | Retries for empty responses (weak models) |
@@ -614,4 +634,4 @@ Experimental modules: `embabel-agent-discord`, `embabel-agent-remote`, `embabel-
 
 ---
 
-*Source: Embabel Agent v1.5.5 documentation — `references/configuration`, `references/llms`, `references/asynch-mode`, `references/decision-providers`*
+*Source: Embabel Agent v1.5.6 documentation — `references/configuration`, `references/llms`, `references/asynch-mode`, `references/decision-providers`*

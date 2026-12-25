@@ -485,12 +485,22 @@ budgets therefore include cached input.
 
 - Bundled Anthropic models carry Anthropic's published cache-read and 5-minute cache-write rates.
 - An Anthropic or Bedrock Claude model whose pricing model does not set cache rates prices cache
-  reads at its input rate (cost is never under-stated) and cache writes at 125% of it — Anthropic's
-  5-minute cache-write rate for current models. Anthropic and Bedrock models can override either
-  rate in their `pricing_model` with `usd_per1m_cache_read_input_tokens` or
-  `usd_per1m_cache_write_input_tokens` (e.g. for the 1-hour cache TTL). Other models price both at
-  the input rate. This holds for configured models and for models built with
-  `AnthropicModelFactory` (BYOK).
+  reads at its input rate (cost is never under-stated) and cache writes at 125% of it. Through the
+  Anthropic API, writes with the 1-hour cache TTL are priced at 200% instead. Embabel does not read
+  the TTL of Bedrock writes, so it prices all of them at the 5-minute rate. 125% is Anthropic's
+  5-minute cache-write rate for current models, but Anthropic sets prices per model, so set the
+  cache rates explicitly for a model priced differently. This holds for configured models and for
+  models built with `AnthropicModelFactory` (BYOK).
+- When an Anthropic stream does not report the lifetime of its cache writes, they are priced at the
+  higher of the two write rates and the cost is marked as an **estimate** (v1.5.6).
+- Bundled DeepSeek models carry cache-hit rates (v1.5.6). Any other model without cache rates
+  prices cache reads and 5-minute cache writes at its input rate.
+- Anthropic and Bedrock models can override these rates in their `pricing_model`:
+  `usd_per1m_cache_read_input_tokens` sets the cache-read rate,
+  `usd_per1m_cache_write_input_tokens` the 5-minute write rate, and — through the Anthropic API —
+  `usd_per1m_cache_write_long_input_tokens` the 1-hour write rate. For a Bedrock model that uses
+  the 1-hour cache TTL, set `usd_per1m_cache_write_input_tokens`, because all of its writes are
+  priced at that rate.
 - **Streaming caveat:** Spring AI's Anthropic streaming adapter takes cache counts only from the
   final `message_delta` event (whose usage is cumulative per Anthropic's API schema). A gateway or
   provider that reports cache counts only in `message_start` records cached input as zero when
@@ -537,7 +547,9 @@ val options = LlmOptions.fromModel(OpenAiModels.GPT_4O)
 ### Limitations
 
 - **Required fields**: OpenAI native structured output requires `required` to include every property. Optional Java reference fields are not treated as required unless annotated (e.g., `@NotNull` or `@JsonProperty(required = true)`)
-- **Nested and nullable arrays**: In the `DEFAULT` mode, arrays of arrays (`List<List<T>>`) and nullable arrays (`Optional<List<T>>`) fail the compatibility check, so Embabel falls back to normal object construction for them
+- **Optional values**: Provider-native optionality usually needs nullable required properties, e.g. `type: ["string", "null"]`, rather than omitting the property from `required`. A Kotlin `T?` property gets this shape automatically: it is sent as required and typed as a nullable union, as an annotated Java `Optional<T>` is, so `data class Person(val name: String, val nickname: String?)` uses the native path in `DEFAULT` mode and the model answers `null` for a missing nickname. A `T?` property with a default value (`val retries: Int? = 3` or `= null`) or declared in the class body (`var retries: Int? = 3`) keeps its plain type and, unless annotated as required, stays optional, so the default applies when the model leaves it out — a class with such an optional property falls back in `DEFAULT` mode (v1.5.6)
+- **Nested and nullable arrays**: In the `DEFAULT` mode, arrays of arrays (`List<List<T>>`) and nullable arrays (`Optional<List<T>>`, Kotlin `List<T>?`) fail the compatibility check, so Embabel falls back to normal object construction for them
+- **Nullable enums and shared types**: A nullable enum is rendered with `anyOf`, and a nullable object whose type appears more than once in the schema is rendered as a `$ref`, sometimes inside `anyOf`. The `DEFAULT` compatibility check rejects both keywords, so Embabel falls back for these too — for Java `Optional<T>` and Kotlin `T?` alike (v1.5.6)
 - **Streaming**: Native structured output is not supported for streaming by Spring AI currently
 - **Provider coverage**: OpenAI-compatible `response_format` is the primary supported path. Models built on the OpenAI Responses API send the same schema as `text.format` (see `customizing.md` for their `nativeSupport` settings). Anthropic native structured output is currently disabled by default until its semantics are verified
 
@@ -583,9 +595,10 @@ honoured — the `const` is whatever Jackson would write.
 
 Embabel generates the JSON Schema for structured output with [victools
 jsonschema-generator](https://central.sonatype.com/artifact/com.github.victools/jsonschema-generator).
-The default configuration already describes Java `Optional<T>` of a scalar or an object as a
-nullable type, and arrays of scalars and of objects as arrays; native structured output accepts
-both when the properties are required (see Limitations above). Other types are not described
+The default configuration already describes Java `Optional<T>` and Kotlin `T?` primary-constructor
+property without a default value, of a scalar or an object, as a nullable type, and arrays of
+scalars and of objects as arrays; native structured output accepts both when the properties are
+required (see Limitations above). Other types are not described
 correctly by the default configuration — collections and optional values of other JVM languages,
 custom value types. To change how such a type is described, declare a `SchemaGeneratorCustomizer`
 as a Spring bean. It receives the victools `SchemaGeneratorConfigBuilder` for structured-output
@@ -667,7 +680,7 @@ ai.withDefaultLlm()
 
 ### Iteration Headroom
 
-Recovery costs LLM calls. If you enable retry policies, raise `max-iterations` so a turn that needs an extra round trip doesn't run out of budget:
+Recovery costs LLM calls. If you enable retry policies, raise `max-iterations` so a turn that needs an extra round trip doesn't run out of budget, or raise the cap for a single call with `PromptRunner.withMaxToolIterations` (v1.5.6):
 
 ```yaml
 embabel:
@@ -692,7 +705,7 @@ Spring AI `ChatResponseMetadata.id` value. Pass that value on the next call thro
 val firstResponse = model.call(Prompt("Tell me a short story"))
 
 val continuationOptions = OpenAiChatOptions.builder()
-    .model("gpt-5-pro")
+    .model("gpt-5.5-pro")
     .extraBody(mapOf(OpenAiResponsesOptions.PREVIOUS_RESPONSE_ID to firstResponse.metadata.id))
     .build()
 
@@ -736,4 +749,4 @@ Register as a Spring bean and it will be automatically discovered by the RAG sub
 
 ---
 
-*Source: Embabel Agent v1.5.5 documentation — `references/llms` and `references/types`*
+*Source: Embabel Agent v1.5.6 documentation — `references/llms` and `references/types`*

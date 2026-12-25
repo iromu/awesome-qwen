@@ -494,4 +494,4 @@ OpenTelemetry SDK  ──  exporter (e.g. OTLP)  ──►  tracing backend (Tem
 
 ---
 
-*Source: Embabel Agent v1.5.5 documentation*
+*Source: Embabel Agent v1.5.6 documentation*

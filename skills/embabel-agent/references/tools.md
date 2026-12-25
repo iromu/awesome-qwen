@@ -433,6 +433,10 @@ var researcher = new PlaybookTool("researcher", "Research topics")
 
 All three support tool chaining via `withToolChainingFrom()`.
 
+Each agentic tool can cap its own tool loop: `withMaxIterations(n)` (interface getter
+`getMaxIterations()` returns `Integer`, `Int?` in Kotlin). `null` falls back to
+`embabel.agent.platform.toolloop.max-iterations` (v1.5.6).
+
 ---
 
 ## Progressive Tools (UnfoldingTool)
@@ -446,6 +450,23 @@ var databaseTool = UnfoldingTool.of(
     List.of(queryTool, insertTool, deleteTool)
 );
 ```
+
+On invocation the facade is replaced by its inner tools plus a **guide tool** carrying the facade's
+name: if the LLM calls the parent name again on a later turn, the guide tool lists the available
+sub-tools instead of failing with `ToolNotFoundException`. No guide tool is added when an inner tool
+has the same name as the facade, because two tools cannot share a name (v1.5.6). `removeOnInvoke`
+is deprecated and ignored — the guide-tool replacement always applies.
+
+With `exclusive = true` the expansion removes **all** other tools, so the LLM sees only the inner
+tools and the guide tool until the interaction ends; a later exclusive unfold also removes the
+earlier facade's guide, so calling that facade again fails as an unknown tool (v1.5.6). With the
+default `exclusive = false`, sibling tools stay available alongside the inner tools and guide.
+
+Read/write `FileTools` instances expose a `FileToolStats` snapshot (v1.5.6) via `fileToolStats`
+(Kotlin) / `getFileToolStats()` (Java): `numberOfChanges` counts deduplicated change-log entries
+(multiple modifications of one path = one entry), `bytesReceived` counts UTF-8 bytes of transformed
+content returned by successful `readFile` calls (repeated reads count again). `flushChanges()` and
+`flushReads()` reset the two counters.
 
 ### Category-Based
 
@@ -474,4 +495,4 @@ var tool = UnfoldingTool.fromInstance(new DatabaseTools());
 - **Lazy MCP init requires three properties** — both Spring AI flags and `embabel.agent.platform.tools.lazy-init=true`
 ---
 
-*Source: Embabel Agent v1.5.5 documentation*
+*Source: Embabel Agent v1.5.6 documentation*

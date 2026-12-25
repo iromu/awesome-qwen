@@ -16,7 +16,11 @@ Each event exposes:
 | `invocation.llmMetadata` (or `embeddingMetadata`) | Model name and provider |
 | `invocation.usage` | Token counts |
 | `invocation.cost()` | Computed cost for that call |
+| `invocation.costKnown` | `false` when the model has no pricing model, so `cost()` counts the call as $0 (v1.5.6) |
+| `invocation.costEstimated` | LLM calls only: `true` when `cost()` is an upper bound rather than exact, such as Anthropic stream cache writes whose lifetime was not reported. `false` for an unpriced call, whose $0 is not a bound (v1.5.6) |
 | `interactionId` | Identifier of the originating interaction |
+| `reply` | LLM calls only: the message the model returned for that call, tool calls included, before any `ToolLoopTransformer` changes it. Can be null, and is not part of the event's `toString()`, so logging the event does not log the reply (v1.5.6) |
+| `iteration` | LLM calls only: the 1-based round of the tool loop that made the call, or null when it is not known (v1.5.6) |
 | `agentProcess` | The agent process that triggered the call (`agentProcess.id` to group, `agentProcess.agent.name` to label) |
 
 ## Thinking and Cache Tokens (v1.5.5)
@@ -125,7 +129,7 @@ public class BudgetGuardrail implements UserInputGuardRail {
 
 Wire the listener and guardrail into the same agent process. The listener accumulates cost; the guardrail reads it and blocks when over budget. Register the guardrail as a `UserInputGuardRail` (see Guardrails reference).
 
-> **NOTE:** For a hard cap on the agent process itself (e.g. "stop this run after $1 of total spend"), see `EarlyTerminationPolicy`. Use it standalone or alongside the Budget Guardrail as a safety net.
+> **NOTE:** For a hard cap on the agent process itself (e.g. "stop this run after $1 of total spend"), see `EarlyTerminationPolicy`. Use it standalone or alongside the Budget Guardrail as a safety net. A model without a price stops such a run only when you set the cost limit; under the default budget it is logged and the cost is reported as incomplete — see the unpriced-model rules in `termination.md` (v1.5.6).
 ---
 
-*Source: Embabel Agent v1.5.5 documentation*
+*Source: Embabel Agent v1.5.6 documentation*

@@ -1,4 +1,4 @@
-# Starters, providers, and what changed in v1.5.5
+# Starters, providers, and what changed in v1.5.6
 
 Moved out of `SKILL.md` so the main guide stays under the per-file token budget.
 Verify against the pinned upstream docs before trusting any symbol here.
@@ -11,7 +11,7 @@ Verify against the pinned upstream docs before trusting any symbol here.
 | `embabel-agent-starter-shell` | Interactive CLI shell |
 | `embabel-agent-starter-mcpserver` | MCP server (Streamable HTTP default, SSE deprecated — v1.5.3) |
 | `embabel-agent-starter-jdbc` | Relational-database agent process persistence (v1.5.3) |
-| `embabel-agent-starter-cache` | Cache-backed (Redis/Hazelcast) agent process persistence (v1.5.3) |
+| `embabel-agent-cache-core` | Cache-backed (Redis/Hazelcast) agent process persistence — a module artifact, not a starter; version managed by `embabel-agent-dependencies` (v1.5.6 corrected the docs, which said `embabel-agent-starter-cache`) |
 | `embabel-agent-starter-typesafe` | TypeSafe decision model (Jev) over the System One protocol (v1.5.4, experimental) |
 | `embabel-agent-starter-cloudflare` | Cloudflare Workers AI decision models (CLEF, Jev) over System One (v1.5.4, experimental) |
 
@@ -57,6 +57,70 @@ Provider-specific notes:
   `OpenAiCompatibleModelFactory.atlasCloud(userKey)`. See `customizing.md`.
 
 Full provider configuration details: `configuration.md`.
+
+## New in v1.5.6
+
+- **Unpriced models under budgets** — a model without a pricing model counts as $0. Under the
+  default `Budget()` ($2) it is warned once per model per process and the cost is reported
+  **incomplete**; under a cost limit you set (`Budget(cost = ...)`, `withCost`,
+  `copy(cost = ...)`, `EarlyTerminationPolicy.hardBudgetLimit`) the process **terminates early** at
+  the next budget check with an error naming the model. `Budget(cost =
+  Double.POSITIVE_INFINITY)` turns the check off. Snapshots record unpriced calls so a resumed run
+  with a cap still stops; a `hardBudgetLimit` added through process control does not survive
+  restore. See `termination.md`.
+- **New cost-event fields** — `invocation.costKnown`, `invocation.costEstimated`, `reply` and
+  `iteration` on `LlmInvocationEvent`. See `cost-tracking.md`.
+- **Anthropic cache pricing refinements** — 1-hour TTL writes priced at 200% through the Anthropic
+  API (Bedrock writes always at the 5-minute rate); a stream that does not report cache-write
+  lifetime prices at the higher rate and marks the cost an estimate; bundled DeepSeek models carry
+  cache-hit rates; new `usd_per1m_cache_write_long_input_tokens` pricing key. See
+  `llm-integration.md`.
+- **Claude 5.1 adaptive native thinking** — Claude 5.1+ thinks natively even without a budget
+  (Embabel sends no thinking field); new refusal matrix for `reasoning_extraction` combinations;
+  `withInjectSystemPrompt(false)` disables the `withIncludedTags` hint; streaming with thinking is
+  refused on adaptive models (upstream #1716); on Claude Sonnet 5.5 `withoutThinking()` sends
+  `between_tools` (rejected above `HIGH` — Embabel lowers `XHIGH`/`MAX` and warns once per model).
+  See `thinking.md`.
+- **Cache-backed persistence artifact corrected** — the artifact is `embabel-agent-cache-core`
+  (there is no `embabel-agent-starter-cache`); activation via an `AgentCacheProvider` bean or
+  `embabel.agent.platform.cache.provider=spring-cache` plus
+  `require-atomic-compare-and-set=false` for the single-node Spring adapter. See `persistence.md`,
+  `cache.md`.
+- **OpenAI Responses storage** —
+  `embabel.agent.platform.models.openai.responses-store=false` disables server-side response
+  storage for auto-configured Responses models (stored IDs then cannot continue a conversation);
+  direct adapter calls set `OpenAiResponsesOptions.STORE` in `extraBody`. See `configuration.md`,
+  `customizing.md`.
+- **Duplicate LLM service names warn at startup** — name lookups use the first matching bean in
+  context order; an unpriced first bean makes reported cost incomplete (default budget) or
+  terminates the run early (explicit cap). See `customizing.md`.
+- **Tool-loop cap semantics** — `toolloop.max-iterations` caps an LLM call that sets no cap of its
+  own and an agentic tool's own loop; `PromptRunner.withMaxToolIterations` and
+  `AgenticTool.withMaxIterations` take precedence (`getMaxIterations()` is now `Integer`/`Int?`,
+  null = global default); reaching the cap throws `MaxIterationsExceededException`. See
+  `configuration.md`, `tools.md`.
+- **UnfoldingTool guide-tool rules** — no guide tool when an inner tool shares the facade's name;
+  `exclusive = true` keeps inner tools + guide only, and a later exclusive unfold removes the
+  earlier facade's guide (calling it again then fails as an unknown tool). See `tools.md`.
+- **FileToolStats** — read/write `FileTools` expose `fileToolStats`/`getFileToolStats()`:
+  `numberOfChanges` (deduplicated change log), `bytesReceived` (UTF-8 bytes of successful
+  `readFile` content), reset via `flushChanges()`/`flushReads()`. See `tools.md`.
+- **Kotlin nullables in native structured output** — a `T?` primary-constructor property without a
+  default is sent as a required nullable union (native path in `DEFAULT` mode); one with a default
+  stays optional and forces fallback; `List<T>?`, nullable enums (`anyOf`) and shared nullable
+  objects (`$ref`) also fall back. See `llm-integration.md`.
+- **LM Studio base-URL normalization** — `/api[/v<digits>]` suffixes are stripped (LM Studio's own
+  REST API, not the chat path) and a missing `/v<digits>` gets `api-version` (default `v1`); model
+  listing always uses `<root>/api/v1/models`. See `configuration.md`.
+- **OCI models are unpriced by default** — warned and reported incomplete under the default
+  budget; an explicit cost limit stops the run after their first call. See `configuration.md`.
+- **Decision calls are not cost-recorded** — they are not LLM or embedding invocations, so they
+  appear in no cost report and no cost budget counts or stops them. See `decision-providers.md`.
+- **Release-notes-only items** (from the GitHub release, not the asciidoc docs): Spring AI bumped
+  to 2.0.3; DeepSeek V4 Flash/Pro priced at published peak rates; fixes for `ToolNotFoundException`
+  from parallel tool batches, tool calls before a `returnDirect` result in the streaming loop,
+  tool-loop iteration caps not reaching the loop, Map keys closed in generated output schemas, and
+  tool results not reused when an LLM call is retried.
 
 ## New in v1.5.5
 
@@ -166,9 +230,10 @@ Full provider configuration details: `configuration.md`.
   `protocol: STREAMABLE` (default) or `STATELESS`. See `integrations.md`.
 - **Agent process persistence** — checkpoint/restore for processes parked for
   external input (HITL). `AgentProcessSnapshotStore` SPI,
-  `embabel-agent-starter-jdbc` (relational) and `embabel-agent-starter-cache`
-  (Redis/Hazelcast via `AgentCacheProvider`), `WAITING`/`LIFECYCLE` checkpoint
-  policies, `BlackboardEntrySerializer` for blackboard values. See
+  `embabel-agent-starter-jdbc` (relational) and `embabel-agent-cache-core`
+  (Redis/Hazelcast via `AgentCacheProvider`; the 1.5.3–1.5.5 docs called this
+  `embabel-agent-starter-cache`, corrected in 1.5.6), `WAITING`/`LIFECYCLE`
+  checkpoint policies, `BlackboardEntrySerializer` for blackboard values. See
   `persistence.md`, `cache.md`.
 - **Action delays** — `@Agent(delay = ...)` sets a default delay tier
   (`Delay.NONE`/`MEDIUM`/`LONG`); `@Action(delayMs = ...)` overrides per action
@@ -238,4 +303,4 @@ Full provider configuration details: `configuration.md`.
 
 ---
 
-*Source: Embabel Agent v1.5.5 documentation — `getting-started/installing` and release notes*
+*Source: Embabel Agent v1.5.6 documentation — `getting-started/installing` and release notes*

@@ -92,21 +92,41 @@ enabled, and `*-pro` models are served only over Responses.
 | GPT-5.6 and GPT-6 (including `*-pro`) | Responses | On or off |
 | GPT-5.6 and GPT-6 (non-`*-pro`) | Chat Completions | Off only when using function tools |
 
-For Responses-served models, build the service with `openAiResponsesLlm` from the same factory:
+For Responses-served models, build the service with `openAiResponsesLlm` from the same factory.
+The OpenAI starter already registers `gpt-6-luna`, so a bean like this one is for an application
+without the starter:
 
 ```kotlin
 @Bean
 fun luna(): LlmService<*> =
     openAiResponsesLlm(
         model = "gpt-6-luna",
+        pricingModel = PerTokenPricingModel(
+            usdPer1mInputTokens = 0.10,
+            usdPer1mOutputTokens = 0.50,
+        ),
         provider = "OpenAI",
         // Optional: the shipped OpenAI catalog's native structured-output settings
         nativeSupport = OpenAiModelLoader().loadAutoConfigMetadata().nativeSupportDefaults,
     )
 ```
 
+> **Each LLM name must be registered once (v1.5.6).** The OpenAI starter already registers every
+> catalog model, `gpt-6-luna` included, with its pricing. If two `LlmService` beans share a name,
+> lookups by name use only the first matching service bean in the order the application context
+> lists them, and startup logs a warning listing each registration's provider and whether it is
+> priced. When the first has no pricing model, a run's reported cost is incomplete under the
+> default budget, and a run with an explicit cost limit terminates early after calling that model,
+> with an error naming it (see `termination.md`). Register your own service only under a name no
+> starter registers, or without the OpenAI starter, and give it a pricing model.
+
 - **Requests** — no sampling parameters are sent, and `LlmOptions.maxTokens` becomes
   `max_output_tokens` (which also covers reasoning tokens).
+- **Storage (v1.5.6)** — when calling the adapter directly, set a Boolean under
+  `OpenAiResponsesOptions.STORE` in `OpenAiChatOptions.extraBody`; a prompt option overrides the
+  adapter's default options. Use a stored response ID under `OpenAiResponsesOptions.PREVIOUS_RESPONSE_ID`
+  to continue a conversation. (The auto-configured equivalent is
+  `embabel.agent.platform.models.openai.responses-store` — see `configuration.md`.)
 - **Reasoning** — set the effort per call with `LlmOptions.withOpenAiReasoningEffort("low")`. It is
   sent as the Responses `reasoning.effort` whatever the `provider` name is.
 - **Structured output** — native only when `nativeSupport` declares it; schemas that fail the
@@ -244,4 +264,4 @@ after you know which provider responded. `detectProvider` tries several provider
 `InvalidApiKeyException` when all fail — that exception has no status code and no cause; to get each
 provider's status code, call `buildValidated()` on each factory yourself.
 
-*Source: Embabel Agent v1.5.5 documentation — `references/customizing`*
+*Source: Embabel Agent v1.5.6 documentation — `references/customizing`*
