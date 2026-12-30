@@ -3,7 +3,7 @@
 **Status:** ✅ PASSED
 **Profile:** external
 **Policy digest:** `sha256:1caeb0bf9c2e044705f32fcdbd773fea4d835d895b4e0ab20d1aaa5e28acd660`
-**Generated:** December 30, 2026 at 03:22 PM UTC
+**Generated:** December 30, 2026 at 04:19 PM UTC
 
 ## Summary
 
@@ -30,18 +30,18 @@
 - [OK] **frontmatter_valid**: Valid frontmatter for skill 'readme-authoring'
 - [OK] **folder_hierarchy**: Valid general skill structure: skills/readme-authoring/
 - [OK] **naming_convention**: Folder name 'readme-authoring' follows kebab-case convention
-- [OK] **line_count**: SKILL.md within line limit (139/500)
+- [OK] **line_count**: SKILL.md within line limit (142/500)
 - [OK] **body_heading**: Body contains a top-level heading
 - [OK] **body_recommended_section**: Found recommended section: '## Instructions' (or '## Usage')
 - [OK] **body_recommended_section**: Found recommended section: '## Examples'
-- [OK] **optional_files**: Found optional supporting files: evals
+- [OK] **optional_files**: Found optional supporting files: evals, references
 - [OK] **name_consistency**: Directory name matches frontmatter: 'readme-authoring'
 - [OK] **author_format**: Valid author format: Iván Rodríguez Murillo <wantez@gmail.com>
 
 ### ✅ Semantic Version Validation
 *Validate optional metadata.version labels and require strict bumps*
 
-- [OK] **version_semver**: Valid semantic version: 1.2.0
+- [OK] **version_semver**: Valid semantic version: 1.3.0
 
 ### ✅ License Compliance
 *Validate license compliance for Skills, Rules, and Workflows*
@@ -61,15 +61,15 @@
 ### ✅ Code Integrity & Hygiene
 *Validate dead links, dependencies, and static Python test-file discovery*
 
-- [OK] **dead_links_scan**: Checking 1 markdown files for dead links
-- [OK] **dead_links**: All relative links valid in 1 markdown file(s)
+- [OK] **dead_links_scan**: Checking 2 markdown files for dead links
+- [OK] **dead_links**: All relative links valid in 2 markdown file(s)
 - [OK] **dependencies**: No dependency files found (requirements.txt, pyproject.toml)
 - [OK] **test_discovery**: No standard Python test-file candidates found; target tests were not executed and coverage was not measured. Consider adding tests.
 
 ### ✅ Unicode Smuggling Detection
 *Detect invisible Unicode characters and ASCII smuggling*
 
-- [OK] **unicode_scan**: No invisible Unicode characters detected in 1 file(s)
+- [OK] **unicode_scan**: No invisible Unicode characters detected in 2 file(s)
 
 ### ✅ A QUALITY
 *Skill quality scoring across Correctness (35%), Discoverability (25%), Reliability (25%), and Efficiency (15%)*

@@ -3,7 +3,7 @@ name: readme-authoring
 description: Write, rewrite, shrink, or audit a repository README.md — the project's front page. Use whenever the user mentions a README or readme, asks to "document the project", "write an intro for the repo", or "explain what this repo does", complains a README is too long, too short, stale, or reads like marketing, or asks what belongs in a README versus docs/. Do NOT use for docs-site pages (Diátaxis), quickstart guides, code comments, or vendored subtrees — this skill owns the single front-page file.
 metadata:
   author: "Iván Rodríguez Murillo <wantez@gmail.com>"
-  version: 1.2.0
+  version: 1.3.0
   category: documentation
   tags: [readme, documentation, onboarding, docs-structure]
 ---
@@ -82,11 +82,14 @@ Field checklists add elements the skeleton does not name — each earns its plac
 - **A table of contents** — only when the README genuinely must be long; shrinking is still the first move, and collapsible sections (`<details>`) beat a long TOC.
 - **Contributing** — a one-line pointer, or let a `CONTRIBUTING.md` carry it; GitHub links to it automatically.
 
+The full catalog — per-section rationale and cut criteria, description and usage conventions, companion files (`CONTRIBUTING.md`, `CHANGELOG.md`, issue/PR templates), naming and placement, terminal-GIF tooling, and the essays worth reading — is in [references/best-practices.md](references/best-practices.md). Consult it whenever a structural decision is not covered above; catalog inclusion is never an obligation.
+
 Shrinking moves detail, it does not delete it: content that does not earn first-screenful space goes to `docs/` or the wiki with a one-line pointer. The information survives; the front page stays clean.
 
 ### 4. Ground every claim
 
 - Every path referenced exists on disk; every command exists in a build file or was executed.
+- A command that exists in a build file is necessary but not sufficient — it must also work as advertised. Check quoting and variable-expansion traps before presenting it: a target like `run: tool "$(ARGS)"` passes two filenames as one quoted word, so `make run ARGS="a.log b.log"` cannot work. If behavior cannot be verified by execution, reason through the build file's expansion rules or cut the command.
 - Examples are real: actual file contents copied from disk, not placeholders or "illustrative" versions. A fabricated example in a README is a bug, not a shortcut.
 - Every default, port, constant, and allowed value traced to its source or config; if you find a stale claim while editing, correct it in the same commit.
 - Relative links resolve from the README's directory.
@@ -128,12 +131,12 @@ The full per-module command table lives in [docs/modules.md](docs/modules.md).
 ## Common Issues
 
 - **The shrunk README still reads like marketing.** Cause: the prose pass (step 5) was skipped — meta-labels or negation-then-affirmation lines survive in the value proposition. Fix: re-run step 5 against the result; its removal list is the detection checklist.
-- **A command fails on a cold reader's machine.** Cause: it was written from memory instead of a build file. Fix: trace it to the manifest or run it once; if neither is possible, cut it.
+- **A command fails on a cold reader's machine.** Cause: it was written from memory instead of a build file, or it was copied from a build file whose expansion rules were never checked (quoting traps). Fix: trace it to the manifest, reason through its expansion, or run it once; if none is possible, cut it.
 - **A docs/ pointer is dead.** Cause: the moved content was never actually moved. Fix: resolve every pointer before landing — step 4's link check covers the README's own links, and relocated pointers are part of that.
 
 ## Limitations
 
-- Guide-only: no scripts or reference files are bundled — the value is the workflow and the detection lists.
+- Guide-plus-reference: the workflow and detection lists live in SKILL.md; the full best-practices catalog lives in `references/best-practices.md`. No scripts are bundled.
 - Owns the front-page file only. Rebuilding `docs/`, wiki structure, or quickstart failure branches is out of scope; the skill points at them, it does not write them.
 - Grounding is only as good as the repo's evidence: no build files, manifests, or docs means nothing to ground against, and the honest output is "gather evidence first."
 - Cold verification needs an available fresh reader; without one, the guarantee weakens to what grounding-by-reading catches — which misses claims that sound right and are wrong.
