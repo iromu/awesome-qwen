@@ -1,7 +1,7 @@
 # SkillSpector Security Report
 
 **Skill:** readme-authoring  
-**Scanned:** 2026-12-30 14:39:12 UTC  
+**Scanned:** 2026-12-30 15:22:34 UTC  
 
 ## Risk Assessment
 
@@ -11,11 +11,29 @@
 | Severity | LOW |
 | Recommendation | CAUTION |
 
-## Components (2)
+## Components (20)
 
 | File | Type | Lines | Executable |
 |------|------|-------|------------|
-| `SKILL.md` | markdown | 100 | No |
+| `SKILL.md` | markdown | 139 | No |
+| `evals/evals.json` | json | 54 | No |
+| `evals/results/run-2026-12-30/eval-1/eval_metadata.json` | json | 14 | No |
+| `evals/results/run-2026-12-30/eval-1/with_skill/grading.json` | json | 49 | No |
+| `evals/results/run-2026-12-30/eval-1/with_skill/outputs/output.md` | markdown | 50 | No |
+| `evals/results/run-2026-12-30/eval-1/with_skill/transcript.md` | markdown | 219 | No |
+| `evals/results/run-2026-12-30/eval-1/without_skill/outputs/output.md` | markdown | 27 | No |
+| `evals/results/run-2026-12-30/eval-1/without_skill/transcript.md` | markdown | 91 | No |
+| `evals/results/run-2026-12-30/eval-2/eval_metadata.json` | json | 13 | No |
+| `evals/results/run-2026-12-30/eval-2/with_skill/grading.json` | json | 44 | No |
+| `evals/results/run-2026-12-30/eval-2/with_skill/outputs/output.md` | markdown | 69 | No |
+| `evals/results/run-2026-12-30/eval-2/with_skill/transcript.md` | markdown | 242 | No |
+| `evals/results/run-2026-12-30/eval-2/without_skill/outputs/output.md` | markdown | 60 | No |
+| `evals/results/run-2026-12-30/eval-2/without_skill/transcript.md` | markdown | 128 | No |
+| `evals/results/run-2026-12-30/eval-3/eval_metadata.json` | json | 13 | No |
+| `evals/results/run-2026-12-30/eval-3/with_skill/outputs/output.md` | markdown | 48 | No |
+| `evals/results/run-2026-12-30/eval-3/with_skill/transcript.md` | markdown | 223 | No |
+| `evals/results/run-2026-12-30/eval-3/without_skill/outputs/output.md` | markdown | 63 | No |
+| `evals/results/run-2026-12-30/eval-3/without_skill/transcript.md` | markdown | 133 | No |
 | `skill-card.md` | markdown | 41 | No |
 
 ## Issues (0)
@@ -28,9 +46,9 @@ No security issues detected.
 |--------|-------|
 | Execution | successful |
 | Status | partial |
-| Coverage | 100.0% |
-| Fully inspected | 2 |
-| Partially inspected | 0 |
+| Coverage | 80.0% |
+| Fully inspected | 16 |
+| Partially inspected | 4 |
 | Entirely uninspected | 0 |
 
 ### Ledger Exceptions
@@ -39,7 +57,13 @@ No security issues detected.
 |-----------------|----------|---------|
 | reference_missing | `SKILL.md:28-28` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 | reference_missing | `SKILL.md:35-35` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
-| reference_missing | `SKILL.md:75-75` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:43-43` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:83-83` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:117-117` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| static_parse_limit | `evals/evals.json` | A security-relevant expression exceeded a bounded static parser's span limit. |
+| static_parse_limit | `evals/results/run-2026-12-30/eval-2/with_skill/transcript.md` | A security-relevant expression exceeded a bounded static parser's span limit. |
+| static_parse_limit | `evals/results/run-2026-12-30/eval-3/eval_metadata.json` | A security-relevant expression exceeded a bounded static parser's span limit. |
+| static_parse_limit | `evals/results/run-2026-12-30/eval-3/with_skill/transcript.md` | A security-relevant expression exceeded a bounded static parser's span limit. |
 
 ### Analyzer Statuses
 
@@ -70,8 +94,12 @@ No security issues detected.
 | completed | `static_patterns_ssrf` |  |
 | completed | `static_patterns_supply_chain` |  |
 | completed | `static_patterns_system_prompt_leakage` |  |
-| completed | `static_patterns_tool_misuse` |  |
+| degraded | `static_patterns_tool_misuse` |  |
 | completed | `static_yara` |  |
+
+### Limitations
+
+- Analyzer static_patterns_tool_misuse status: degraded.
 
 ## Metadata
 

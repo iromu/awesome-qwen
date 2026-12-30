@@ -36,6 +36,6 @@ Mitigation: Review and scan skill before deployment. <br>
 **Other Properties Related to Output:** [None] <br>
 
 ## Skill Version(s): <br>
-1.1.0 (source: frontmatter) <br>
+1.2.0 (source: frontmatter) <br>
 
 
