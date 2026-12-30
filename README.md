@@ -27,7 +27,7 @@ No build step, no dependencies — just markdown files Qwen Code auto-discovers.
 |----------|-------------|-------|
 | [Agents](#agents) | Specialized AI personas with specific tool access and expertise | 4 |
 | [Rules](#rules) | Coding standards applied automatically by file pattern | 6 |
-| [Skills](#skills) | Self-contained capabilities for specific tasks | 27 |
+| [Skills](#skills) | Self-contained capabilities for specific tasks | 32 |
 | [Hooks](#hooks) | Automated actions triggered during Qwen Code sessions | 3 |
 | [Workflows](#workflows) | Reusable automation sequences (coming soon) | 0 |
 | [Cookbook](#cookbook) | Language-specific recipes and examples (coming soon) | 0 |
@@ -74,7 +74,9 @@ Self-contained capabilities bundling instructions, references, templates, and sc
 | [agentic-patterns-core](skills/agentic-patterns-core) | 21 agentic design patterns distilled from production — prompt chaining, routing, parallelization, reflection, tool use, planning, multi-agent collaboration, and more | `agentic` `patterns` `architecture` |
 | [agentic-patterns-extra](skills/agentic-patterns-extra) | 209 agentic AI patterns and principles across 8 categories — context management, multi-agent coordination, reliability, security, feedback loops, and learning | `agentic` `patterns` `catalogue` |
 | [agentic-patterns-research](skills/agentic-patterns-research) | Research-backed techniques and production-proven architectures for reliable, safe, and cost-effective agents | `agentic` `research` `best-practices` |
+| [ai-meta-comment-review](skills/ai-meta-comment-review) | Proofread AI-generated text for conversational meta-comments — first-person AI voice, references to the user's prompt, and presentational phrases that don't belong in standalone documentation; returns a categorized report or a cleaned rewrite | `meta-comments` `proofreading` `ai-generated-text` `documentation` `review` |
 | [api-design](skills/api-design) | Design RESTful APIs following OpenAPI 3.0 conventions with proper resource naming, versioning, and error handling | `api` `rest` `openapi` |
+| [code-review](skills/code-review) | Iterative review–critique–fix loop over real git changes — uncommitted work, a feature branch versus the default branch, or any commit range, PR, or file set; read-only reviewer and critic subagents plus surgical fixers until consensus | `code-review` `git` `diff` `subagents` `quality` `pre-merge` |
 | [database-migration](skills/database-migration) | Create database migrations, write rollback scripts, and perform zero-downtime schema changes across PostgreSQL, MySQL, and SQLite | `database` `migration` `sql` `schema` |
 | [docker-containerize](skills/docker-containerize) | Dockerize applications with optimized multi-stage builds, security hardening, and best practices | `docker` `containers` `multi-stage` |
 | [embabel-agent](skills/embabel-agent) | Build agentic AI applications on the JVM with Embabel v1.5.6 — a Spring-based framework by Rod Johnson for agents mixing LLMs with code and planning algorithms; decision & classification services (Jev, CLEF, System One), durable agent process persistence, MCP over Streamable HTTP, per-provider roles, and 15+ LLM providers | `jvm` `spring` `agents` |
@@ -89,6 +91,7 @@ Self-contained capabilities bundling instructions, references, templates, and sc
 | [json-formatting](skills/json-formatting) | Format, pretty-print, minify, validate, transform, and convert JSON data | `json` `formatting` `validation` |
 | [maven-version-audit](skills/maven-version-audit) | Audit Maven version currency from harvested evidence — POM coordinate harvest, per-coordinate `maven-metadata.xml` lookups, pinned/in-use/latest columns, behind-vs-current verdicts, lockstep family rules, and regeneration of the dependency-versions doc | `maven` `dependencies` `versions` `audit` |
 | [rabbitmq-typescript](skills/rabbitmq-typescript) | Expert RabbitMQ development for TypeScript/Node.js using amqplib v2.4.4 — exchanges, queues, DLX, publisher confirms, connection recovery and frame-size hardening (GHSA-37f9-7m79-6866) | `rabbitmq` `typescript` `messaging` |
+| [readme-authoring](skills/readme-authoring) | Write, rewrite, shrink, or audit a repository README.md — the project's front page: three answers for a cold reader in the first screenful, every command grounded in a real build file, and a prose pass that strips AI-essay phrasing | `readme` `documentation` `onboarding` `docs-structure` |
 | [security-audit](skills/security-audit) | Scan for CVEs, detect secrets, run SAST, audit OWASP Top 10, and check container/IaC security | `security` `owasp` `scanning` `sast` `secrets` |
 | [self-learning](skills/self-learning) | Closed-loop self-learning system — agents create skills from experience, maintain persistent memory, and improve over time | `learning` `memory` `autonomous` |
 | [skill-creator](skills/skill-creator) | Create, edit, improve, and evaluate skills — the meta-tool for building Qwen Code skills | `skill-authoring` `eval` |
