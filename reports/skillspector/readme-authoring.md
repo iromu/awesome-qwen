@@ -1,7 +1,7 @@
 # SkillSpector Security Report
 
 **Skill:** readme-authoring  
-**Scanned:** 2026-12-30 14:28:24 UTC  
+**Scanned:** 2026-12-30 14:39:12 UTC  
 
 ## Risk Assessment
 
@@ -15,8 +15,8 @@
 
 | File | Type | Lines | Executable |
 |------|------|-------|------------|
-| `SKILL.md` | markdown | 88 | No |
-| `skill-card.md` | markdown | 39 | No |
+| `SKILL.md` | markdown | 100 | No |
+| `skill-card.md` | markdown | 41 | No |
 
 ## Issues (0)
 
@@ -39,6 +39,7 @@ No security issues detected.
 |-----------------|----------|---------|
 | reference_missing | `SKILL.md:28-28` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 | reference_missing | `SKILL.md:35-35` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
+| reference_missing | `SKILL.md:75-75` | A local path-like reference does not match any bundled artifact, such as a file the skill writes at runtime. |
 
 ### Analyzer Statuses
 

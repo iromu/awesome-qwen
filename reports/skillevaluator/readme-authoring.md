@@ -3,7 +3,7 @@
 **Status:** ✅ PASSED
 **Profile:** external
 **Policy digest:** `sha256:1caeb0bf9c2e044705f32fcdbd773fea4d835d895b4e0ab20d1aaa5e28acd660`
-**Generated:** December 30, 2026 at 02:28 PM UTC
+**Generated:** December 30, 2026 at 02:37 PM UTC
 
 ## Summary
 
@@ -30,7 +30,7 @@
 - [OK] **frontmatter_valid**: Valid frontmatter for skill 'readme-authoring'
 - [OK] **folder_hierarchy**: Valid general skill structure: skills/readme-authoring/
 - [OK] **naming_convention**: Folder name 'readme-authoring' follows kebab-case convention
-- [OK] **line_count**: SKILL.md within line limit (88/500)
+- [OK] **line_count**: SKILL.md within line limit (100/500)
 - [OK] **body_heading**: Body contains a top-level heading
 - [OK] **optional_files**: Skill directory contains only expected files
 - [OK] **name_consistency**: Directory name matches frontmatter: 'readme-authoring'
@@ -62,7 +62,7 @@
 ### ✅ Semantic Version Validation
 *Validate optional metadata.version labels and require strict bumps*
 
-- [OK] **version_semver**: Valid semantic version: 1.0.0
+- [OK] **version_semver**: Valid semantic version: 1.1.0
 
 ### ✅ License Compliance
 *Validate license compliance for Skills, Rules, and Workflows*

@@ -3,7 +3,7 @@ name: readme-authoring
 description: Write, rewrite, shrink, or audit a repository README.md — the project's front page. Use whenever the user mentions a README or readme, asks to "document the project", "write an intro for the repo", or "explain what this repo does", complains a README is too long, too short, stale, or reads like marketing, or asks what belongs in a README versus docs/. Do NOT use for docs-site pages (Diátaxis), quickstart guides, code comments, or vendored subtrees — this skill owns the single front-page file.
 metadata:
   author: "Iván Rodríguez Murillo <wantez@gmail.com>"
-  version: 1.0.0
+  version: 1.1.0
   category: documentation
   tags: [readme, documentation, onboarding, docs-structure]
 ---
@@ -63,6 +63,18 @@ mechanism and the consequence — what becomes possible that was not before.>
 ```
 
 Lead with the concrete: real syntax, real output, a diagram whose alt text describes the content. State the consequence of a design choice ("an agent is a folder, not a binary"), not a feature list.
+
+Field checklists add elements the skeleton does not name — each earns its place or gets cut (from the section list at [makeareadme.com](https://www.makeareadme.com/) and the patterns shared by the examples curated in [matiassingers/awesome-readme](https://github.com/matiassingers/awesome-readme)):
+
+- **Badges** — only ones that carry live metadata: CI status, version, license. Decorative badges are noise.
+- **A demo visual** — for a tool with a visible surface, the "real artifact" can be a screenshot, an animated GIF of it in action, or a live demo link instead of a code block; a GIF demonstrates what the project does at a glance.
+- **Requirements** — under "Run it", when a novice reader needs them: language version, OS, dependencies.
+- **Support** — one line: where to get help (issue tracker, chat room, email).
+- **Project status** — a note at the top only when development has slowed or maintainers are being sought.
+- **A table of contents** — only when the README genuinely must be long; shrinking is still the first move, and collapsible sections (`<details>`) beat a long TOC.
+- **Contributing** — a one-line pointer, or let a `CONTRIBUTING.md` carry it; GitHub links to it automatically.
+
+Shrinking moves detail, it does not delete it: content that does not earn first-screenful space goes to `docs/` or the wiki with a one-line pointer. The information survives; the front page stays clean.
 
 ### 4. Ground every claim
 

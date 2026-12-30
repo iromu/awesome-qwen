@@ -25,6 +25,8 @@ Risk: Review before execution as proposals could introduce incorrect or misleadi
 Mitigation: Review and scan skill before deployment. <br>
 
 ## Reference(s): <br>
+- [Make a README — recommended section list and rationale](https://www.makeareadme.com/) <br>
+- [matiassingers/awesome-readme — curated examples of great READMEs](https://github.com/matiassingers/awesome-readme) <br>
 
 
 ## Skill Output: <br>
@@ -34,6 +36,6 @@ Mitigation: Review and scan skill before deployment. <br>
 **Other Properties Related to Output:** [None] <br>
 
 ## Skill Version(s): <br>
-1.0.0 (source: frontmatter) <br>
+1.1.0 (source: frontmatter) <br>
 
 
