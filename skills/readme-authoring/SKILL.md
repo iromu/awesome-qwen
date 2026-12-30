@@ -1,0 +1,88 @@
+---
+name: readme-authoring
+description: Write, rewrite, shrink, or audit a repository README.md — the project's front page. Use whenever the user mentions a README or readme, asks to "document the project", "write an intro for the repo", or "explain what this repo does", complains a README is too long, too short, stale, or reads like marketing, or asks what belongs in a README versus docs/. Do NOT use for docs-site pages (Diátaxis), quickstart guides, code comments, or vendored subtrees — this skill owns the single front-page file.
+metadata:
+  author: "Iván Rodríguez Murillo <wantez@gmail.com>"
+  version: 1.0.0
+  category: documentation
+  tags: [readme, documentation, onboarding, docs-structure]
+---
+
+# README Authoring
+
+## Purpose
+
+Own the repository README.md — the project's front page. A README answers three questions for a cold reader, in the first screenful:
+
+1. **What is this, and why does it matter?** — one value-proposition sentence, then the consequence.
+2. **What does it look like in practice?** — one real artifact, shown, not described.
+3. **How do I run it?** — one command, copied from a real build file or executed for real.
+
+Everything else is a pointer into docs/. A README that needs scrolling to deliver these three answers has the wrong content in it — the rest belongs in dedicated pages, linked, not inlined.
+
+## When NOT to Use
+
+- Writing or restructuring `docs/` pages, tutorials, how-to guides, or reference pages — that is a different register (Diátaxis); this skill owns only the front-page file
+- Quickstart or environment-setup guides — those are dedicated pages the README links to, never sections inside it
+- Code comments, docstrings, or inline API documentation
+- Package or registry descriptions (`package.json` `description`, PyPI summary) — a metadata blurb, not a README
+- READMEs of vendored or third-party subtrees you do not maintain — changes belong upstream
+
+## Workflow
+
+### 1. Read before writing
+
+Survey the repo first: layout, existing README, `docs/` structure (does a canonical reference page already exist for the thing you're tempted to document?), and the actual entry points in `Makefile`, `package.json`, `pom.xml`, or equivalent. Never invent a command — every command in the README comes from a real build file or was run. Version numbers come from manifests, not memory.
+
+### 2. Decide the layer split
+
+The README introduces; `docs/` is the durable reference; a wiki or AGENTS.md carries orientation. Operational detail — module tables, per-component run commands, env-var recipes, endpoint lists — goes to `docs/` and gets a one-line pointer. When shrinking a README, also update the files that assert what it contains (AGENTS.md, a docs index, a wiki overview); they go stale the moment the README shrinks and a stale claim about the README is worse than no claim.
+
+### 3. Draft the structure
+
+Adapt this skeleton to the project; every section earns its place or gets cut:
+
+```markdown
+# <Project name>
+
+<p align="center"><img src="..." alt="...descriptive, not decorative..." /></p>
+
+**<One-sentence value proposition, bolded.>** <Two or three sentences: the
+mechanism and the consequence — what becomes possible that was not before.>
+
+<Three bullets max: the invariants or ideas that carry most of the design.>
+
+## <The artifact>            ← one real example: a folder tree, a file's
+                              actual contents, one worked invocation
+## The surfaces              ← what forms the product ships in (if more than one)
+## Run it                    ← one container/deploy command, one from-source
+                              command, each with what it actually brings up
+## What ships                ← one pointer to the module map, not a table
+## Docs                      ← linked list of the pages that hold the detail
+## License
+```
+
+Lead with the concrete: real syntax, real output, a diagram whose alt text describes the content. State the consequence of a design choice ("an agent is a folder, not a binary"), not a feature list.
+
+### 4. Ground every claim
+
+- Every path referenced exists on disk; every command exists in a build file or was executed.
+- Examples are real: actual file contents copied from disk, not placeholders or "illustrative" versions. A fabricated example in a README is a bug, not a shortcut.
+- Every default, port, constant, and allowed value traced to its source or config; if you find a stale claim while editing, correct it in the same commit.
+- Relative links resolve from the README's directory.
+
+### 5. Prose pass — it must not read like an AI essay
+
+Remove: meta-labels about the document's own provenance ("curated guide", "assembled from", changelog voice); negation-then-affirmation punchlines ("This is not simply X. It is Y."); presentational preambles ("it is worth acknowledging…"); sycophantic sign-offs; hedged filler; numbered report-style headings in what should be flowing prose. Describe the subject directly and let the examples carry the weight.
+
+### 6. Verify cold
+
+Hand the README (plus the docs pages it points to) to a fresh reader — an agent or a teammate who has seen nothing else — and ask them to get to first success or to author one artifact using only it. Fix whatever they trip on before landing. This catches the claims that sound right and are wrong, which is the failure mode grounding-by-reading alone misses.
+
+## Special cases
+
+**A module that owns a data format.** Document the format once, in one canonical place. If a durable reference page exists (`docs/reference/...`), the module README is a short summary plus a pointer — not a second copy left to drift. If no canonical reference exists, the README carries the full per-key table (required marker, default, description, example), verified against the model records and validator.
+
+**Module-level READMEs in a multi-module repo.** Every module carries one. Two patterns: an *aggregator* page for a family (the module map, the dependency rules, a table of children) and a *leaf* page per module (what it owns, its public surface, how it relates to siblings). Ground both in the poms and source — the wave that produced this pattern traced every endpoint, route, port, and constant to code, and the review caught false generalizations ("the POCs declare no starters" contradicted by two of the POCs).
+
+**README vs. quickstart vs. general docs.** The README's "Run it" is one or two commands. The full quickstart — environment setup, keys, failure branches — is its own page; link to it. General documentation structure (tutorials, how-to, explanation, reference) is a different register entirely; if the project has a docs site with its own organisation rules, follow those and keep the README out of their lane.
